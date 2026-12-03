@@ -385,7 +385,7 @@ matching the callback. The callback will be passed an instance of
 use Mantle\Testing\Mail\Mail_Message;
 
 $this->assertMailSent(
-  fn ( Mail_Message $message ) => $message->to === 'example@example.com' && $message->subject === 'Hello, world!',
+  fn ( Mail_Message $message ) => $message->sent_to( 'example@example.com' ) && $message->subject === 'Hello, world!',
 );
 ```
 
@@ -405,19 +405,21 @@ matching the callback. The callback will be passed an instance of
 use Mantle\Testing\Mail\Mail_Message;
 
 $this->assertMailNotSent(
-  fn ( Mail_Message $message ) => $message->to === 'example@example.com,
+  fn ( Mail_Message $message ) => $message->sent_to( 'example@example.com' ),
 );
 ```
 
-## assertMailSentCount
+### assertMailSentCount
 
 Assert that the given number of emails were sent to the given address or
 any address matching the callback.
 
 ```php
+use Mantle\Testing\Mail\Mail_Message;
+
 $this->assertMailSentCount( 3 );
 $this->assertMailSentCount( 3, 'example@example.com' );
-$this->assertMailSentCount( 3, fn ( Mail_Message $message ) => $message->to === 'example@example.com' );
+$this->assertMailSentCount( 3, fn ( Mail_Message $message ) => $message->sent_to( 'example@example.com' ) );
 ```
 
 ## HTTP Test Assertions

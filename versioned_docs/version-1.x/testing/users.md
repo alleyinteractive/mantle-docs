@@ -72,6 +72,27 @@ class ContributorTest extends Test_Case {
 }
 ```
 
+## Using `Acting_As_Super_Admin` Attribute
+
+On multisite installations, the `Mantle\Testing\Attributes\Acting_As_Super_Admin`
+attribute authenticates as a new administrator that has been granted super admin
+privileges. It can be used on a test class or method. Tests using the attribute
+are skipped when WordPress isn't running as multisite.
+
+```php
+namespace Tests\Feature;
+
+use Mantle\Testing\Attributes\Acting_As_Super_Admin;
+use Tests\Test_Case;
+
+class Network_Test extends Test_Case {
+    #[Acting_As_Super_Admin]
+    public function test_super_admin_can_manage_network() {
+        $this->assertTrue( is_super_admin() );
+    }
+}
+```
+
 ## Assertions
 
 The Mantle Test Framework provides assertions to make it possible to assert if

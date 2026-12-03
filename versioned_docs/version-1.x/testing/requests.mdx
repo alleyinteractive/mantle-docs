@@ -625,15 +625,18 @@ can use the [HTML String](./helpers.md#html-string) helper to make assertions.
 
 #### assertQuerySelectorExists
 
-Assert that a given CSS selector exists in the response.
+Assert that a given CSS selector exists in the response. Pass a `$count` to
+assert that it exists exactly that many times. `assertElementExistsByQuerySelector()`
+is an alias.
 
 ```php
-$response->assertQuerySelectorExists( string $selector );
+$response->assertQuerySelectorExists( string $selector, ?int $count = null );
 ```
 
 #### assertQuerySelectorMissing
 
 Assert that a given CSS selector does not exist in the response.
+`assertElementMissingByQuerySelector()` is an alias.
 
 ```php
 $response->assertQuerySelectorMissing( string $selector );
@@ -756,9 +759,8 @@ use DOMElement;
 
 $response->assertElement(
   '//div',
-  fn ( DOMElement $element ) => $this->assertEquals( 'Hello World', $element->textContent )
-    && $this->assertNotEmpty( $element->getAttribute( 'class' ) ) );
-  },
+  fn ( DOMElement $element ) => 'Hello World' === $element->textContent
+    && '' !== $element->getAttribute( 'class' ),
 );
 ```
 
@@ -780,10 +782,29 @@ use DOMElement;
 
 $response->assertQuerySelector(
   'div > p',
-  fn ( DOMElement $element ) => $this->assertEquals( 'Hello World', $element->textContent )
-    && $this->assertNotEmpty( $element->getAttribute( 'class' ) ) );
-  },
+  fn ( DOMElement $element ) => 'Hello World' === $element->textContent
+    && '' !== $element->getAttribute( 'class' ),
 );
+```
+
+#### assertBlockExists
+
+Assert that a block exists in the response, optionally a specific number of
+times. The block is found by its default class name (`core/image` is
+`.wp-block-image` and `vendor/example` is `.wp-block-vendor-example`), and
+`paragraph` matches `<p>` elements. Blocks that don't output their default class
+name are not supported.
+
+```php
+$response->assertBlockExists( string $name, ?int $count = null );
+```
+
+#### assertBlockMissing
+
+Assert that a block does not exist in the response.
+
+```php
+$response->assertBlockMissing( string $name );
 ```
 
 ### Header Assertions

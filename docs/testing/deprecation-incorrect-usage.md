@@ -305,10 +305,8 @@ flag a test as expecting a deprecation or incorrect usage notice.
 :::warning Using Annotations is Deprecated
 
 This format of declaring expected deprecations or incorrect usage was deprecated
-in PHPUnit 11 and removed with PHPUnit 12. While framework does support PHPUnit
-10 still, this format of declaring expected deprecations or incorrect usage will
-not work if you are using a newer version of PHPUnit. Mantle 2.0 will be
-dropping support for PHPUnit 10 and this format will no longer work.
+in PHPUnit 11 and removed with PHPUnit 12. Mantle 2.x requires PHPUnit 11.5 or
+later, so this format will not work on PHPUnit 12 and newer.
 
 You should use [attributes](#declaring-expectations-with-attributes) or
 [methods](#declaring-expectations-with-methods) to declare expected deprecations

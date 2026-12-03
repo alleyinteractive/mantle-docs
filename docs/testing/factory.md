@@ -469,14 +469,15 @@ use Mantle\Testkit\TestCase as Testkit_Test_Case;
 class ExampleTests extends Testkit_Test_Case {
   public function test_create_post_with_byline_manager_profile(): void {
     $profile = static::factory()->byline_manager_profile->create_and_get();
-    $post    = static::factory()->post->with_byline( $profile )->create_and_get();
+    $post    = static::factory()->post->with_byline_manager_authors( $profile )->create_and_get();
 
     // ...
   }
 
   public function test_create_post_with_byline_manager_profile_and_text_byline(): void {
+    $user    = static::factory()->user->create_and_get();
     $profile = static::factory()->byline_manager_profile->with_linked_user( $user->ID )->create_and_get();
-    $post    = static::factory()->post->with_byline( $profile, $user, 'Another Person' )->create_and_get();
+    $post    = static::factory()->post->with_byline_manager_authors( $profile, $user, 'Another Person' )->create_and_get();
 
     // ...
   }
