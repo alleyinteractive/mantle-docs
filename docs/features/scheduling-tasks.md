@@ -10,20 +10,19 @@ tasks in a more expressive way.
 
 ## Defining Schedules
 
-### Scheduling Commands With an Attribute
+### Scheduling With an Attribute
 
-The simplest way to schedule a console command is to add the
-`Mantle\Scheduling\Attributes\Schedule` attribute to the command class. The
-command is registered with the scheduler when the application boots, so there
-is nothing to add to `routes/console.php`:
+To schedule a console command or a queue job, add the
+`Mantle\Scheduling\Attributes\Schedule` attribute to its class:
 
 ```php title="app/console/class-prune-drafts-command.php"
 namespace App\Console;
 
 use Mantle\Console\Command;
 use Mantle\Scheduling\Attributes\Schedule;
+use Mantle\Scheduling\Every;
 
-#[Schedule( '0 * * * *' )]
+#[Schedule( Every::HOUR )]
 class Prune_Drafts_Command extends Command {
 	protected $signature = 'app:prune-drafts';
 
@@ -33,28 +32,87 @@ class Prune_Drafts_Command extends Command {
 }
 ```
 
-The attribute targets classes and can be applied to any class that extends
-`Mantle\Console\Command`. It accepts the following arguments:
+The attribute targets classes. It can be placed on a class that extends
+`Mantle\Console\Command` or one that implements `Mantle\Contracts\Queue\Job`.
+Mantle finds scheduled classes in your application's `app/console` and
+`app/jobs` directories, so there is nothing to add to `routes/console.php`.
+Abstract classes are skipped.
+
+The attribute accepts the following arguments:
 
 Argument | Type | Default | Description
 ------------- | ------------- | ------------- | -------------
-`cron` | `string` | Required | The cron expression the command runs on, such as `'*/5 * * * *'` for every five minutes.
-`timezone` | `?string` | `null` | The timezone the cron expression is evaluated in, such as `'America/New_York'`. `null` uses the application's timezone.
+`frequency` | `Mantle\Scheduling\Every\|string` | Required | An `Every` case, the name of a [frequency method](#schedule-frequency-options) such as `'dailyAt'`, or a cron expression such as `'*/5 * * * 1-5'`.
+`with` | `array<int, mixed>` | `[]` | Arguments passed to the frequency method, such as `[ '13:00' ]` for `'dailyAt'`. Ignored for cron expressions.
+
+The `Mantle\Scheduling\Every` enum covers the common frequencies:
+
+Case | Frequency method
+------------- | -------------
+`Every::MINUTE` | `everyMinute()`
+`Every::TWO_MINUTES` | `everyTwoMinutes()`
+`Every::THREE_MINUTES` | `everyThreeMinutes()`
+`Every::FOUR_MINUTES` | `everyFourMinutes()`
+`Every::FIVE_MINUTES` | `everyFiveMinutes()`
+`Every::TEN_MINUTES` | `everyTenMinutes()`
+`Every::FIFTEEN_MINUTES` | `everyFifteenMinutes()`
+`Every::THIRTY_MINUTES` | `everyThirtyMinutes()`
+`Every::HOUR` | `hourly()`
+`Every::TWO_HOURS` | `everyTwoHours()`
+`Every::THREE_HOURS` | `everyThreeHours()`
+`Every::FOUR_HOURS` | `everyFourHours()`
+`Every::SIX_HOURS` | `everySixHours()`
+`Every::DAY` | `daily()`
+`Every::WEEK` | `weekly()`
+`Every::MONTH` | `monthly()`
+`Every::QUARTER` | `quarterly()`
+`Every::YEAR` | `yearly()`
+
+Use a method name with `with` for frequencies that take arguments, or a cron
+expression for anything else:
 
 ```php
+use Mantle\Contracts\Queue\Job;
 use Mantle\Scheduling\Attributes\Schedule;
 
-// Run every day at 1:00 PM New York time.
-#[Schedule( cron: '0 13 * * *', timezone: 'America/New_York' )]
-class Daily_Report_Command extends Command {
+// Run every day at 1:30 PM.
+#[Schedule( 'dailyAt', with: [ '13:30' ] )]
+class Send_Digest_Job implements Job {
+	public function handle(): void {
+		// ...
+	}
+}
+
+// Run every five minutes on weekdays.
+#[Schedule( '*/5 * * * 1-5' )]
+class Sync_Feeds_Job implements Job {
+	public function handle(): void {
+		// ...
+	}
+}
+```
+
+The attribute is repeatable. Each `#[Schedule]` adds its own scheduled task:
+
+```php
+use Mantle\Console\Command;
+use Mantle\Scheduling\Attributes\Schedule;
+use Mantle\Scheduling\Every;
+
+#[Schedule( Every::DAY )]
+#[Schedule( 'weeklyOn', with: [ 1, '8:00' ] )]
+class Report_Command extends Command {
 	// ...
 }
 ```
 
+A frequency that is not a frequency method or a valid cron expression throws an
+`InvalidArgumentException` when the schedule is loaded.
+
 :::tip
 Use the `Schedule` facade below when you need to schedule a closure, pass
-arguments to the command, or apply constraints such as `between()`, `when()`,
-or `environments()`.
+arguments to the command or job, or apply constraints such as `between()`,
+`when()`, or `environments()`.
 :::
 
 ### Scheduling With the Schedule Facade
