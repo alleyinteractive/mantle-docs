@@ -123,11 +123,11 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use Mantle\Http\Controller;
 use Mantle\Http\Request;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Middleware;
-use Mantle\Http\Routing\Attributes\Name_Prefix;
-use Mantle\Http\Routing\Attributes\Post;
-use Mantle\Http\Routing\Attributes\Prefix;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Middleware;
+use Mantle\Http\Attributes\Name_Prefix;
+use Mantle\Http\Attributes\Post;
+use Mantle\Http\Attributes\Prefix;
 
 #[Prefix( '/books' )]
 #[Name_Prefix( 'books.' )]
@@ -155,7 +155,7 @@ The controller above registers `GET /books` (named `books.index`),
 `books.store`). Every route requires the `auth` middleware and the `POST` route
 also requires the `can:edit_posts` middleware.
 
-All of the route attributes live in the `Mantle\Http\Routing\Attributes`
+All of the route attributes live in the `Mantle\Http\Attributes`
 namespace.
 
 ### Discovering Controllers
@@ -189,8 +189,38 @@ routes in `routes/web.php`. Routes on a controller with a
 [`#[Rest_Namespace]`](#rest_namespace) attribute are registered as REST API
 routes in the `rest-api` middleware group.
 
-Route names must be unique across discovered routes and file-based routes.
-Mantle throws an exception when two routes share a name.
+Discovered routes are registered after the routes in your routes files, so
+when a file-based route and a discovered route both match a request, the
+file-based route wins.
+
+Route names must be unique across discovered routes and file-based routes, and
+so must unnamed routes with the same HTTP method and URI. Mantle throws a
+`LogicException` when two routes collide.
+
+Abstract controllers are skipped, but their routes and class attributes are
+inherited. A controller that extends a base controller registers the base
+controller's routes under its own `#[Prefix]`, with the base controller's
+`#[Middleware]` applied before its own:
+
+```php
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Middleware;
+use Mantle\Http\Attributes\Prefix;
+use Mantle\Http\Controller;
+
+#[Middleware( 'auth' )]
+abstract class Base_Controller extends Controller {
+	#[Get( '/ping' )]
+	public function ping() {
+		return 'pong';
+	}
+}
+
+// Registers GET /status/ping with the "auth" and "can:edit_posts" middleware.
+#[Prefix( '/status' )]
+#[Middleware( 'can:edit_posts' )]
+class Status_Controller extends Base_Controller {}
+```
 
 ### Caching Discovered Routes
 
@@ -228,12 +258,12 @@ method can respond to more than one route.
 
 | Attribute   | HTTP methods                                 |
 | ----------- | -------------------------------------------- |
-| `#[Get]`    | `GET`, `HEAD`                                |
+| `#[Get]`    | `GET`                                        |
 | `#[Post]`   | `POST`                                       |
 | `#[Put]`    | `PUT`                                        |
 | `#[Patch]`  | `PATCH`                                      |
 | `#[Delete]` | `DELETE`                                     |
-| `#[Any]`    | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` |
+| `#[Any]`    | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` |
 
 Every HTTP method attribute accepts the same arguments:
 
@@ -241,16 +271,16 @@ Every HTTP method attribute accepts the same arguments:
 | ------------ | ----------------------- | ------- | ----------- |
 | `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). Supports [route parameters](#route-parameters). |
 | `name`       | `?string`               | `null`  | The route's name, used to [generate URLs](#generating-urls-to-named-routes). Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
-| `middleware` | `string\|array<string>` | `[]`    | Middleware for this route, added after the controller's [`#[Middleware]`](#middleware). |
+| `middleware` | `string\|array<string>` | `[]`    | Middleware for this route, added after the controller's and the method's [`#[Middleware]`](#middleware). |
 | `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters, keyed by parameter name. |
 
 ```php
 use App\Models\Book;
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Delete;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Patch;
-use Mantle\Http\Routing\Attributes\Put;
+use Mantle\Http\Attributes\Delete;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Patch;
+use Mantle\Http\Attributes\Put;
 
 class Book_Controller extends Controller {
 	#[Get( '/books/{id}', name: 'books.show', where: [ 'id' => '[0-9]+' ] )]
@@ -276,7 +306,7 @@ An invokable controller can put the attribute on its `__invoke()` method:
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Any;
+use Mantle\Http\Attributes\Any;
 
 class Webhook_Controller extends Controller {
 	#[Any( '/webhook' )]
@@ -294,7 +324,7 @@ custom combination of methods. It targets methods and can be repeated.
 
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
-| `methods`    | `string\|array<string>` | —       | The HTTP methods the route responds to, such as `'GET'` or `[ 'GET', 'POST' ]`. Required. |
+| `methods`    | `string\|array<string>` | —       | The HTTP methods the route responds to, such as `'GET'` or `[ 'GET', 'POST' ]`. Case-insensitive. Required. |
 | `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). |
 | `name`       | `?string`               | `null`  | The route's name. Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
 | `middleware` | `string\|array<string>` | `[]`    | Middleware for this route. |
@@ -302,7 +332,7 @@ custom combination of methods. It targets methods and can be repeated.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Route;
+use Mantle\Http\Attributes\Route;
 
 class Search_Controller extends Controller {
 	#[Route( methods: [ 'GET', 'POST' ], uri: '/search', name: 'search' )]
@@ -323,8 +353,8 @@ the controller declares.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Prefix;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Prefix;
 
 #[Prefix( '/account' )]
 class Account_Controller extends Controller {
@@ -340,7 +370,9 @@ class Account_Controller extends Controller {
 
 `#[Middleware]` assigns [middleware](#route-middleware) to routes. On a
 controller class it applies to every route the controller declares; on a
-method it applies to that method's routes. It can be repeated.
+method it applies to that method's routes. It can be repeated. Middleware is
+applied in order: the controller's `#[Middleware]`, then the method's
+`#[Middleware]`, then the route attribute's `middleware` argument.
 
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
@@ -348,8 +380,8 @@ method it applies to that method's routes. It can be repeated.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Middleware;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Middleware;
 
 #[Middleware( 'auth' )]
 class Dashboard_Controller extends Controller {
@@ -380,9 +412,9 @@ can be repeated.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Middleware;
-use Mantle\Http\Routing\Attributes\Without_Middleware;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Middleware;
+use Mantle\Http\Attributes\Without_Middleware;
 
 #[Middleware( 'auth' )]
 class Feed_Controller extends Controller {
@@ -406,8 +438,8 @@ affected.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Name_Prefix;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Name_Prefix;
 
 #[Name_Prefix( 'admin.' )]
 class Report_Controller extends Controller {
@@ -432,8 +464,8 @@ the controller's methods receive a `WP_REST_Request`.
 
 ```php
 use Mantle\Http\Controller;
-use Mantle\Http\Routing\Attributes\Get;
-use Mantle\Http\Routing\Attributes\Rest_Namespace;
+use Mantle\Http\Attributes\Get;
+use Mantle\Http\Attributes\Rest_Namespace;
 use WP_REST_Request;
 
 #[Rest_Namespace( 'books/v1' )]
