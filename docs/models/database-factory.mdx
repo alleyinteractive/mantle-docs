@@ -361,6 +361,39 @@ its parent's `#[Use_Factory]`. Calling `with_model()` on a factory overrides
 `#[Factory_For]` for that instance, which is what a model's `factory()` method
 does, so the attribute matters when the factory is resolved on its own.
 
+#### Building a Factory at Runtime
+
+When the factory can't be named in an attribute, for example because it's
+chosen or configured at runtime, override the model's static `new_factory()`
+method instead. It returns a factory instance, a factory class name, or `null`
+to fall back to the naming convention. A `#[Use_Factory]` attribute takes
+precedence over `new_factory()`.
+
+```php
+namespace App\Models;
+
+use App\Database\Factory\Featured_Product_Factory;
+use App\Database\Factory\Product_Factory;
+use Mantle\Database\Factory\Factory;
+use Mantle\Database\Model\Post;
+
+class Product extends Post {
+	/**
+	 * Post type for the model.
+	 *
+	 * @var string
+	 */
+	public static $object_name = 'product';
+
+	/**
+	 * Build the factory for the model.
+	 */
+	protected static function new_factory(): Factory|string|null {
+		return config( 'shop.featured' ) ? Featured_Product_Factory::class : Product_Factory::class;
+	}
+}
+```
+
 ### Generating Blocks in Factories
 
 All factories have an instance of [Faker](https://fakerphp.github.io/) available
