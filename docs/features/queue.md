@@ -286,7 +286,11 @@ the lock by adding the `#[Timeout]` attribute with the number of seconds the job
 may run for:
 
 ```php
+use Mantle\Contracts\Queue\Can_Queue;
+use Mantle\Contracts\Queue\Job;
 use Mantle\Queue\Attributes\Timeout;
+use Mantle\Queue\Dispatchable;
+use Mantle\Queue\Queueable;
 
 #[Timeout( 1800 )]
 class Import_Feed implements Job, Can_Queue {
@@ -298,6 +302,17 @@ If a worker is killed while a job is running, the job stays locked until its
 timeout passes. When a batch starts, the queue schedules a run for the moment
 the oldest lock expires so that the job is picked up again by another worker
 (counting as another attempt).
+
+### Job Attributes
+
+Every job setting is an attribute from the `Mantle\Queue\Attributes` namespace
+added to the job class:
+
+| Attribute | Default | Description |
+| --- | --- | --- |
+| [`#[Tries( int $tries )]`](#retrying-failed-jobs) | `1` | Maximum number of times the job may be attempted. |
+| [`#[Retry_Backoff( int $seconds )]`](#retrying-failed-jobs) | `0` | Seconds to wait before each retry. |
+| [`#[Timeout( int $seconds )]`](#job-timeout) | `600` | Seconds the job stays locked while it runs. |
 
 ## Queue Worker
 
