@@ -76,6 +76,68 @@ options for creating a block.
 Once the block is created, the block will be automatically registered and loaded
 by Mantle via the `Asset_Service_Provider`'s `load_blocks` method.
 
+### Block Classes
+
+A block that renders on the server can be backed by a PHP class. Block classes
+extend `Mantle\Blocks\Block` and are configured with the `#[Block]` attribute:
+
+```php
+namespace App\Blocks;
+
+use Mantle\Blocks\Attributes;
+use Mantle\Blocks\Block;
+
+#[Attributes\Block( name: 'hero', namespace: 'example' )]
+class Hero extends Block {}
+```
+
+The `#[Block]` attribute accepts the following arguments:
+
+| Argument | Default | Description |
+| --- | --- | --- |
+| `name` | | The block's name without its namespace, such as `hero`. |
+| `namespace` | The `app.namespace` config value, lowercased | The block's namespace. The block is registered as `{namespace}/{name}`. |
+| `dynamic` | `true` | Whether the block is rendered on the server. Set to `false` for a block that saves its markup in the editor. |
+| `post_types` | `[ 'all' ]` | The post types the block is registered for. `all` registers it for every post type. |
+
+Block classes are discovered from the `app/blocks` directory by the
+`Mantle\Blocks\Block_Service_Provider`, which you add to the `providers` array
+in `config/app.php`. A class in `app/blocks/class-hero.php` is loaded as
+`App\Blocks\Hero`. The `make:block` command generates the class along with its
+editor script and view:
+
+```bash
+wp mantle make:block "App\Blocks\Hero" example hero
+```
+
+A dynamic block renders the `{namespace}/{name}` view, falling back to
+`blocks/{namespace}/{name}`, and passes it the block's `$attributes` and
+`$content`. The `{namespace}/{name}_attributes` filter can change the attributes
+before they reach the view, and the `{namespace}/{name}_should_register` filter
+can stop the block from being registered.
+
+#### Upgrading from 1.x
+
+Mantle 1.x configured blocks with class properties. They still work in 2.x but
+are deprecated; move them to the `#[Block]` attribute:
+
+```php
+// Before
+class Hero extends Block {
+	protected string $name = 'hero';
+
+	protected string $namespace = 'example';
+
+	protected bool $is_dynamic = false;
+
+	protected array $post_types = [ 'post' ];
+}
+
+// After
+#[Attributes\Block( name: 'hero', namespace: 'example', dynamic: false, post_types: [ 'post' ] )]
+class Hero extends Block {}
+```
+
 ## Registering Assets
 
 Assets can be enqueued in a fluent-basis on top of the existing WordPress API
