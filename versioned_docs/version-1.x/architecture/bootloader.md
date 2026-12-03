@@ -140,6 +140,51 @@ bootloader()
 	->boot();
 ```
 
+By default, requests that don't match a Mantle route are passed through to
+WordPress. Pass `pass_through: false` to stop that, or a callback that receives
+the `Mantle\Http\Request` and returns whether the request should be passed
+through:
+
+```php
+use Mantle\Http\Request;
+
+bootloader()
+	->with_routing(
+		web: __DIR__ . '/../routes/web.php',
+		pass_through: fn ( Request $request ): bool => ! str_starts_with( $request->path(), 'app/' ),
+	)
+	->boot();
+```
+
+## Providing an Exception Handler
+
+The application's exception handler can be set with `with_exception_handler()`.
+The handler must implement `Mantle\Contracts\Exceptions\Handler`. Mantle's
+default handler is used when none is provided.
+
+```php
+bootloader()
+	->with_exception_handler( App\Exceptions\Handler::class )
+	->boot();
+```
+
+## Customizing the WP-CLI Command
+
+Mantle's console commands are registered under the `wp mantle` WP-CLI command
+by default. The command name and its description can be changed with
+`with_wp_cli_options()`:
+
+```php
+bootloader()
+	->with_wp_cli_options(
+		prefix: 'my-app',
+		description: 'My application commands.',
+	)
+	->boot();
+```
+
+With the above, commands are run with `wp my-app <command>`.
+
 ## Registering Custom Bindings
 
 Custom container bindings can be registered via the bootloader. This is useful

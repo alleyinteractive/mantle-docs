@@ -140,6 +140,8 @@ only loaded on the `local` environment.
 ```php
 // Located in config/local/app.php.
 return [
-	'providers' => App\Providers\Local_Service_Provider::class,
+	'providers' => [
+		App\Providers\Local_Service_Provider::class,
+	],
 ];
 ```
