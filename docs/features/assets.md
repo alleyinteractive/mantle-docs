@@ -84,21 +84,12 @@ extend `Mantle\Blocks\Block` and are configured with the `#[Block]` attribute:
 ```php
 namespace App\Blocks;
 
-use Mantle\Blocks\Attributes;
-use Mantle\Blocks\Block;
+use Mantle\Blocks\Attributes\Block;
+use Mantle\Blocks\Block as Base_Block;
 
-#[Attributes\Block( name: 'hero', namespace: 'example' )]
-class Hero extends Block {}
+#[Block( name: 'hero', namespace: 'example' )]
+class Hero extends Base_Block {}
 ```
-
-The `#[Block]` attribute accepts the following arguments:
-
-| Argument | Default | Description |
-| --- | --- | --- |
-| `name` | | The block's name without its namespace, such as `hero`. |
-| `namespace` | The `app.namespace` config value, lowercased | The block's namespace. The block is registered as `{namespace}/{name}`. |
-| `dynamic` | `true` | Whether the block is rendered on the server. Set to `false` for a block that saves its markup in the editor. |
-| `post_types` | `[ 'all' ]` | The post types the block is registered for. `all` registers it for every post type. |
 
 Block classes are discovered from the `app/blocks` directory by the
 `Mantle\Blocks\Block_Service_Provider`, which you add to the `providers` array
@@ -116,26 +107,89 @@ A dynamic block renders the `{namespace}/{name}` view, falling back to
 before they reach the view, and the `{namespace}/{name}_should_register` filter
 can stop the block from being registered.
 
-#### Upgrading from 1.x
+#### The `#[Block]` Attribute
 
-Mantle 1.x configured blocks with class properties. They still work in 2.x but
-are deprecated; move them to the `#[Block]` attribute:
+`Mantle\Blocks\Attributes\Block` targets a block class and is required: a
+block class without it throws a `LogicException` when it is registered.
+
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Required | The block's name without its namespace, such as `hero`. |
+| `namespace` | `?string` | `null`, which uses the `app.namespace` config value, lowercased | The block's namespace. The block is registered as `{namespace}/{name}`. |
+| `dynamic` | `bool` | `true` | Whether the block is rendered on the server. Set to `false` for a block that saves its markup in the editor. |
+| `post_types` | `string[]` | `[ 'all' ]` | The post types the block is registered for. `all` registers it for every post type. |
+| `entry_filename` | `string` | `'index'` | The block's built entry file, without its extension, in `build/blocks/{name}/`. |
+| `attributes` | `array` | `[]` | The block's attribute schema, passed to `register_block_type()`. |
 
 ```php
-// Before
-class Hero extends Block {
-	protected string $name = 'hero';
+use Mantle\Blocks\Attributes\Block;
+use Mantle\Blocks\Block as Base_Block;
 
-	protected string $namespace = 'example';
+#[Block(
+	name: 'hero',
+	namespace: 'example',
+	dynamic: true,
+	post_types: [ 'post', 'page' ],
+	entry_filename: 'main',
+	attributes: [
+		'title' => [ 'type' => 'string' ],
+	],
+)]
+class Hero extends Base_Block {}
+```
 
-	protected bool $is_dynamic = false;
+When an attribute's schema needs a value that can't be written in an attribute
+argument, such as a translated default, override `get_attributes()` instead of
+passing `attributes`:
 
-	protected array $post_types = [ 'post' ];
+```php
+use Mantle\Blocks\Attributes\Block;
+use Mantle\Blocks\Block as Base_Block;
+
+#[Block( name: 'read-more', namespace: 'example' )]
+class Read_More extends Base_Block {
+	protected function get_attributes(): array {
+		return [
+			'label' => [
+				'type'    => 'string',
+				'default' => __( 'Read more', 'example' ),
+			],
+		];
+	}
 }
+```
 
-// After
-#[Attributes\Block( name: 'hero', namespace: 'example', dynamic: false, post_types: [ 'post' ] )]
-class Hero extends Block {}
+#### The `#[Block_Assets]` Attribute
+
+`Mantle\Blocks\Attributes\Block_Assets` targets a block class and is optional.
+It overrides the scripts and styles the block registers. Every argument is
+optional and defaults to `null`, which keeps the behavior described below.
+
+| Argument | Type | When `null` | Description |
+| --- | --- | --- | --- |
+| `editor_script` | `?string` | The built `blocks/{name}/{entry_filename}.js` | URL of the block's editor script. |
+| `editor_script_handle` | `?string` | `{namespace}-{name}-editor-script` | Handle the editor script is registered under. |
+| `editor_script_dependencies` | `?string[]` | Read from the entry's `.asset.php` file | Dependencies of the editor script. |
+| `editor_script_version` | `?string` | Read from the entry's `.asset.php` file | Version of the editor script. |
+| `editor_style` | `?string` | No editor style | URL of a stylesheet loaded in the block editor. |
+| `editor_style_handle` | `?string` | `{namespace}-{name}-editor-style` | Handle the editor style is registered under. |
+| `frontend_script` | `?string` | No front-end script | URL of a script loaded on the front end. |
+| `frontend_script_handle` | `?string` | `{namespace}-{name}-frontend-script` | Handle the front-end script is registered under. |
+| `frontend_style` | `?string` | No front-end style | URL of a stylesheet loaded on the front end. |
+| `frontend_style_handle` | `?string` | `{namespace}-{name}-frontend-style` | Handle the front-end style is registered under. |
+
+```php
+use Mantle\Blocks\Attributes\Block;
+use Mantle\Blocks\Attributes\Block_Assets;
+use Mantle\Blocks\Block as Base_Block;
+
+#[Block( name: 'hero', namespace: 'example' )]
+#[Block_Assets(
+	editor_style: 'https://example.org/hero-editor.css',
+	frontend_script: 'https://example.org/hero.js',
+	frontend_style: 'https://example.org/hero.css',
+)]
+class Hero extends Base_Block {}
 ```
 
 ## Registering Assets
