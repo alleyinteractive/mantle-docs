@@ -128,6 +128,43 @@ asset()
 	->dependencies( [ 'unicorn-js' ] );
 ```
 
+### Where Assets Load
+
+By default, assets are enqueued on the front end and in the admin. Use
+`frontend()`, `admin()`, and `block_editor()` to turn each location on or off,
+or `only_frontend()`, `only_admin()`, and `only_block_editor()` to load the
+asset in a single location:
+
+```php
+asset()
+	->script( 'example-handle', '/path/to/example.js' )
+	->only_block_editor();
+
+asset()
+	->style( 'example-handle', '/path/to/example.css' )
+	->frontend( true )
+	->block_editor( true );
+```
+
+Assets can be loaded in the header or footer with `header()` and `footer()`, or
+on a specific hook with `hook()`:
+
+```php
+asset()
+	->script( 'example-handle', '/path/to/example.js' )
+	->footer();
+```
+
+### Preloading Assets
+
+A `<link rel="preload">` tag can be added for an asset with the `preload()`
+method. The type of the asset and its MIME type are detected from the file URL
+when not passed:
+
+```php
+asset()->preload( 'example-font', '/path/to/font.woff2' );
+```
+
 ### Asset Conditions
 
 Mantle also provides a way to conditionally enqueue assets. By default, all

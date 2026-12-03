@@ -53,7 +53,8 @@ Method  | Description
 `->weeklyOn(1, '8:00' );`  |  Run the task every week on Monday at 8:00
 `->monthly();`  |  Run the task on the first day of every month at 00:00
 `->monthlyOn(4, '15:00' );`  |  Run the task every month on the 4th at 15:00
-`->monthlyOnLastDay( '15:00' );` | Run the task on the last day of the month at 15:00
+`->twiceMonthly( 1, 16, '13:00' );` | Run the task monthly on the 1st and 16th at 13:00
+`->lastDayOfMonth( '15:00' );` | Run the task on the last day of the month at 15:00
 `->quarterly();` |  Run the task on the first day of every quarter at 00:00
 `->yearly();`  |  Run the task on the first day of every year at 00:00
 `->timezone( 'America/New_York' );` | Set the timezone
@@ -63,13 +64,15 @@ finely tuned schedules that only run on certain days of the week. For example,
 to schedule a command to run weekly on Monday:
 
 ```php
+use Mantle\Facade\Schedule;
+
 // Run once per week on Monday at 1 PM...
-$schedule->call( function () {
+Schedule::call( function () {
     //
 } )->weekly()->mondays()->at( '13:00' );
 
 // Run hourly from 8 AM to 5 PM on weekdays...
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->weekdays()
   ->hourly()
   ->timezone( 'America/Chicago' )
@@ -101,7 +104,7 @@ of the week. For example, you may schedule a command to run hourly on Sundays
 and Wednesdays:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->hourly()
   ->days([0, 3]);
 ```
@@ -112,7 +115,7 @@ The `between` method may be used to limit the execution of a task based on the
 time of day:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->hourly()
   ->between( '7:00', '22:00' );
 ```
@@ -121,7 +124,7 @@ Similarly, the `unlessBetween` method can be used to exclude the execution of a
 task for a period of time:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->hourly()
   ->unlessBetween( '23:00', '4:00' );
   ```
@@ -134,7 +137,7 @@ result of a given truth test. In other words, if the given `Closure` returns
 prevent the task from running:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->daily()
   ->when( function () {
       return true;
@@ -145,7 +148,7 @@ The `skip` method may be seen as the inverse of `when`. If the `skip` method
 returns `true`, the scheduled task will not be executed:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->daily()
   ->skip( function () {
     return true;
@@ -161,9 +164,67 @@ The `environments` method may be used to execute tasks only on the given
 environments:
 
 ```php
-$schedule->command( Example_Command::class )
+Schedule::command( Example_Command::class )
   ->daily()
   ->environments( 'staging', 'production' );
+```
+
+## Task Hooks
+
+Using the `before` and `after` methods, you may specify code to be executed
+before and after the scheduled task is executed:
+
+```php
+use Mantle\Facade\Schedule;
+
+Schedule::command( Example_Command::class )
+  ->daily()
+  ->before( function () {
+    // The task is about to execute...
+  } )
+  ->after( function () {
+    // The task has executed...
+  } );
+```
+
+The `on_success` and `on_failure` methods allow you to specify code to be
+executed if the scheduled task succeeds or fails. A task fails when it throws an
+exception, which is also reported to the application's exception handler:
+
+```php
+Schedule::command( Example_Command::class )
+  ->daily()
+  ->on_success( function () {
+    // The task succeeded...
+  } )
+  ->on_failure( function () {
+    // The task failed...
+  } );
+```
+
+### Pinging URLs
+
+Using the `ping_before` and `then_ping` methods, the scheduler can
+automatically ping a given URL before or after a task is executed. This is
+useful for notifying an external service that your scheduled task is beginning
+or has finished execution. `ping_before_if` and `then_ping_if` only ping the URL
+if the given condition is `true`:
+
+```php
+Schedule::command( Example_Command::class )
+  ->daily()
+  ->ping_before( $url )
+  ->then_ping( $url );
+```
+
+The `ping_on_success` and `pingOnFailure` methods may be used to ping a given
+URL only if the task succeeds or fails:
+
+```php
+Schedule::command( Example_Command::class )
+  ->daily()
+  ->ping_on_success( $success_url )
+  ->pingOnFailure( $failure_url );
 ```
 
 ## Future Plans

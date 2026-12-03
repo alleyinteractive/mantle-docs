@@ -3,7 +3,7 @@
 Mantle includes the [Flysystem](https://github.com/thephpleague/flysystem)
 package to power an abstract interface to various local and remote filesystems.
 Files can exist local on the disk (inside the normal `wp-content/uploads`
-folder), on a FTP server, or in a S3 bucket. The API remains the same for all
+folder) or in a S3 bucket. The API remains the same for all
 drivers, allowing a fluent interface to storing a file in a remote bucket with
 only a few lines of configuration.
 
@@ -30,41 +30,21 @@ Storage::drive( 'local' )->put( 'file.txt', 'Contents' );
 
 ## Remote Storage
 
-The filesystem can store files with any adapter that Flysystem supports. Out of
-the box, Mantle supports the FTP and S3 adapter.
+Out of the box, Mantle supports the `local` and `s3` drivers.
 
 ### Composer Dependency
 
-Before using the SFTP or S3 drivers, you will need to install the appropriate package via Composer:
+Before using the S3 driver, you will need to install the Flysystem S3 adapter
+via Composer:
 
-* SFTP: `league/flysystem-sftp ~1.0`
-* Amazon S3: `league/flysystem-aws-s3-v3 ~1.0`
+```bash
+composer require league/flysystem-aws-s3-v3 "^3.0"
+```
 
 ### Configuration
 
-The S3/FTP configuration is located int he `config/filesystem.php` file. To use
-the S3/FTP disk you need to fill in your own S3/FTP configuration and
-credentials.
-
-## Caching
-
-To enable caching for a given disk, you may add a cache directive to the disk's
-configuration options. The cache option should be an array of caching options
-containing the disk name, the expire time in seconds, and the cache prefix:
-
-```php
-'s3' => [
-  'driver' => 's3',
-
-  // Other Disk Options...
-
-  'cache' => [
-    'store' => 'memcached',
-    'expire' => 600,
-    'prefix' => 'cache-prefix',
-  ],
-],
-```
+The S3 configuration is located in the `config/filesystem.php` file. To use the
+S3 disk you need to fill in your own S3 configuration and credentials.
 
 ## Obtaining Disk Instances
 
@@ -119,11 +99,23 @@ use Mantle\Http\Request;
 
 class Photo_Controller extends Controller {
 	public function __invoke( Request $request ) {
-		$path = $request->file( 'avatar' )->store( 'disk-name' );
+		$path = $request->file( 'avatar' )->store( 'avatars', 'disk-name' );
 
 		return $path;
 	}
 }
+```
+
+The first argument to `store()` is the directory to store the file in and the
+second is the name of the disk (or an array of options). The file is given a
+unique, hashed name. Use `store_as()` to specify the file name, or
+`store_publicly()` / `store_publicly_as()` to store it with public visibility.
+
+The uploaded file can also be stored and added to the WordPress media library
+with `store_as_attachment()`, which returns the `Attachment` model:
+
+```php
+$attachment = $request->file( 'avatar' )->store_as_attachment( 'avatars' );
 ```
 
 You can also use the `Storage` facade directly.
@@ -172,8 +164,11 @@ $path = Storage::url( '/path/to/file.jpg' );
 ### Retrieving Private Files
 
 Private files commonly need to use a temporary URL to retrieve the file. For a
-private file on S3, Mantle can generate a temporary S3 URL.
+private file on S3, Mantle can generate a temporary S3 URL that expires at the
+given time.
 
 ```php
-$url = Storage::drive( 's3' )->temporary_url( '/path/to/file.jpg' );
+use Mantle\Facade\Storage;
+
+$url = Storage::drive( 's3' )->temporary_url( '/path/to/file.jpg', now()->addMinutes( 5 ) );
 ```
