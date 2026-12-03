@@ -10,7 +10,56 @@ tasks in a more expressive way.
 
 ## Defining Schedules
 
-Jobs, console commands, or closures may be scheduled in your `routes/console.php` file.
+### Scheduling Commands With an Attribute
+
+The simplest way to schedule a console command is to add the
+`Mantle\Scheduling\Attributes\Schedule` attribute to the command class. The
+command is registered with the scheduler when the application boots, so there
+is nothing to add to `routes/console.php`:
+
+```php title="app/console/class-prune-drafts-command.php"
+namespace App\Console;
+
+use Mantle\Console\Command;
+use Mantle\Scheduling\Attributes\Schedule;
+
+#[Schedule( '0 * * * *' )]
+class Prune_Drafts_Command extends Command {
+	protected $signature = 'app:prune-drafts';
+
+	public function handle(): void {
+		// ...
+	}
+}
+```
+
+The attribute accepts the following arguments:
+
+Argument | Description
+------------- | -------------
+`cron` | The cron expression the command runs on, such as `'*/5 * * * *'` for every five minutes. Required.
+`timezone` | The timezone the cron expression is evaluated in, such as `'America/New_York'`. Defaults to the application's timezone.
+
+```php
+use Mantle\Scheduling\Attributes\Schedule;
+
+// Run every day at 1:00 PM New York time.
+#[Schedule( cron: '0 13 * * *', timezone: 'America/New_York' )]
+class Daily_Report_Command extends Command {
+	// ...
+}
+```
+
+:::tip
+Use the `Schedule` facade below when you need to schedule a closure, pass
+arguments to the command, or apply constraints such as `between()`, `when()`,
+or `environments()`.
+:::
+
+### Scheduling With the Schedule Facade
+
+Jobs, console commands, or closures may also be scheduled in your
+`routes/console.php` file.
 
 ```php title="routes/console.php"
 use Mantle\Facade\Schedule;
@@ -225,6 +274,31 @@ Schedule::command( Example_Command::class )
   ->daily()
   ->ping_on_success( $success_url )
   ->pingOnFailure( $failure_url );
+```
+
+## Upgrading from 1.x
+
+Scheduling a command class from `routes/console.php` still works in 2.x, but a
+command that always runs on the same schedule can now declare it on the class
+with the [`Schedule` attribute](#scheduling-commands-with-an-attribute):
+
+```php title="Before"
+// routes/console.php
+use Mantle\Facade\Schedule;
+
+Schedule::command( \App\Console\Prune_Drafts_Command::class )->hourly();
+```
+
+```php title="After"
+namespace App\Console;
+
+use Mantle\Console\Command;
+use Mantle\Scheduling\Attributes\Schedule;
+
+#[Schedule( '0 * * * *' )]
+class Prune_Drafts_Command extends Command {
+	// ...
+}
 ```
 
 ## Future Plans
