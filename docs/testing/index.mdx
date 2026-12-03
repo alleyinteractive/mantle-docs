@@ -67,7 +67,10 @@ Mantle 2.x supports PHPUnit 11.5 through 13 with 12 being the default version
 for new projects. PHPUnit 10 is no longer supported. Tests should be written
 using PSR-4 file/class naming conventions (e.g. `tests/Feature/ExampleTest.php`)
 and use PHPUnit attributes such as `#[Test]` and `#[DataProvider]` instead of
-docblock annotations, which PHPUnit 12 removes.
+docblock annotations, which PHPUnit 12 removes. The same applies to Mantle's
+`@expectedDeprecated` and `@expectedIncorrectUsage` annotations: use the
+[`Expected_Deprecation` and `Expected_Incorrect_Usage` attributes](./deprecation-incorrect-usage.md#upgrading-from-1x)
+instead.
 
 :::note Mantle < 1.14 supported PHPUnit 9.x
 Mantle versions prior to 1.14 supported PHPUnit 9.x. If you are using PHPUnit 9.x,
