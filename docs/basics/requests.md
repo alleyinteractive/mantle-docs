@@ -354,17 +354,10 @@ class Product extends Post {
 }
 ```
 
-:::note Upgrading from 1.x
-In 1.x, routes were changed by overriding the static `get_route()` and
-`get_archive_route()` methods. Overriding them still works in 2.x but is
-deprecated. Move the routes into `#[Model_Route]`.
-:::
-
 :::note
 Custom permalinks are only applied when pretty permalinks are enabled in
 WordPress.
 :::
-
 
 ## Route Model Binding
 

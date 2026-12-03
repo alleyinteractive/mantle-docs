@@ -302,8 +302,3 @@ use Mantle\Database\Model\Post;
 class Blog_Post extends Post {}
 ```
 
-:::note Upgrading from 1.x
-In 1.x this was set with the `$with` property, such as
-`protected $with = [ 'sponsor' ];`. The property still works in 2.x but is
-deprecated. Replace it with `#[With( 'sponsor' )]`.
-:::

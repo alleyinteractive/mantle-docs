@@ -96,25 +96,3 @@ $author->append( 'avatar' )->to_array();
 $author->set_appends( 'avatar' )->to_array();
 ```
 
-## Upgrading from 1.x
-
-In 1.x, serialization was configured with the `$hidden`, `$visible`, and
-`$appends` properties. They still work in 2.x but are deprecated. Replace them
-with the attributes:
-
-```php
-// 1.x
-class Author extends Post {
-	protected $hidden = [ 'post_password' ];
-
-	protected $appends = [ 'avatar' ];
-}
-
-// 2.x
-#[Hidden( 'post_password' )]
-#[Appends( 'avatar' )]
-class Author extends Post {}
-```
-
-See [Upgrading from 1.x](./index.md#upgrading-from-1x) for the other model
-attributes.

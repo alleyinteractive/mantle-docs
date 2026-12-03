@@ -122,38 +122,6 @@ A few helpers go beyond setting a single argument:
 `get_registration_args()` must return an array, so returning a plain array
 works too.
 
-:::note Upgrading from 1.x
-In 1.x, registration arguments came only from `get_registration_args()`, and a
-taxonomy's object types from the static `$object_types` property. The
-`$object_types` property still works in 2.x but is deprecated. Move it and any
-static arguments into `#[Post_Type]` or `#[Taxonomy]`:
-
-```php
-// 1.x
-class Product_Category extends Term implements Registrable {
-	use Register_Taxonomy;
-
-	protected static $object_types = [ 'product' ];
-
-	public static function get_registration_args(): array {
-		return [
-			'hierarchical' => true,
-			'show_in_rest' => true,
-		];
-	}
-}
-
-// 2.x
-#[Taxonomy( object_types: [ 'product' ], hierarchical: true, show_in_rest: true )]
-class Product_Category extends Term implements Registrable {
-	use Register_Taxonomy;
-}
-```
-
-Keep `get_registration_args()` for arguments that are computed at runtime, such
-as translated labels.
-:::
-
 The model should automatically be registered with Mantle. Models are discovered
 from the `app/models` directory in your application. Mantle will discover your
 models after updating composer and generating a new model. They can be manually
@@ -313,11 +281,5 @@ class Product extends Post {
 	use Register_Post_Type;
 }
 ```
-
-:::note Upgrading from 1.x
-In 1.x, routes were changed by overriding the static `get_route()` and
-`get_archive_route()` methods. Overriding them still works in 2.x but is
-deprecated. Move the routes they return into `#[Model_Route]`.
-:::
 
 For more information, see [Model Routing](../basics/requests.md#model-routing)

@@ -82,28 +82,6 @@ use Mantle\Database\Model\Database_Table_Model;
 class Subscriber extends Database_Table_Model {}
 ```
 
-:::note Upgrading from 1.x
-In 1.x the table name came from overriding `get_table_name()` and the primary
-key from the static `$primary_key` property. Both still work in 2.x but are
-deprecated. Replace them with the attributes:
-
-```php
-// 1.x
-class Subscriber extends Database_Table_Model {
-	protected static string $primary_key = 'subscriber_id';
-
-	public static function get_table_name(): string {
-		return 'subscribers';
-	}
-}
-
-// 2.x
-#[Table( 'subscribers' )]
-#[Primary_Key( 'subscriber_id' )]
-class Subscriber extends Database_Table_Model {}
-```
-:::
-
 ## Creating, Updating, and Deleting Rows
 
 Database table models support the same `create()`, `save()`, and `delete()`
