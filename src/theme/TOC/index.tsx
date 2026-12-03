@@ -13,13 +13,13 @@ const PROMPT = 'Analyze this documentation:';
 export default function TOCWrapper(props: Props): JSX.Element {
   const { metadata } = useDoc();
   const { siteConfig } = useDocusaurusContext();
-  const { version } = useDocsVersion();
+  const { isLast } = useDocsVersion();
   const markdownPath = `${metadata.permalink.replace(/\/$/, '')}.md`;
   const prompt = encodeURIComponent(`${PROMPT} ${new URL(markdownPath, siteConfig.url).toString()}`);
   const fileName = markdownPath.split('/').pop();
 
-  // Markdown copies are only generated for the current docs version.
-  if (version !== 'current') {
+  // Markdown copies are only generated for the latest docs version.
+  if (!isLast) {
     return (
       <div className="mantle-toc">
         <TOC {...props} />
