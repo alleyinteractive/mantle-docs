@@ -54,7 +54,7 @@ The site is built to be consumed by LLMs/agents, not just browsers:
 
 - Current docs live in `docs/`. Use `.md` for plain Markdown, `.mdx` when you need React/JSX (e.g., `<Tabs>`, custom components).
 - When moving or renaming a doc page, update `sidebars.ts` AND add a 301 entry to `static/_redirects`.
-- Fixes and features for the released 1.x line go in `versioned_docs/version-1.x/` (and in `docs/` too if they still apply to 2.x). 2.x-only features land in `docs/` only. Touch `versioned_docs/version-0.12.x/` only for corrections that apply to that release.
+- 1.x (`versioned_docs/version-1.x/`) and 2.x (`docs/`) are both maintained. Any fix or feature that applies to both versions must be made in both places in the same change; editing one copy does not update the other. Only 2.x-only changes (such as the database-backed queue) go in `docs/` alone, and only 1.x-only changes go in `versioned_docs/version-1.x/` alone. Touch `versioned_docs/version-0.12.x/` only for corrections that apply to that release.
 - Redirect-only URL rewrites belong in `static/_redirects`, not in Docusaurus config.
 
 ## Documentation style (from .github/copilot-instructions.md)
