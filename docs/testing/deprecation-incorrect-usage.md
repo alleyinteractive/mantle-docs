@@ -13,24 +13,23 @@ and the other `_deprecated_*()` functions, and incorrect usage notices from
 unexpected deprecation or incorrect usage notice will throw an error and fail
 the test.
 
-You declare which notices a test expects or ignores with attributes. You can
-also declare them at runtime with [methods](#declaring-expectations-with-methods)
-from inside the test.
+You declare which notices a test expects or ignores with attributes. When the
+name of the notice is only known while the test runs, use the
+[methods](#declaring-expectations-with-methods) instead.
 
 ## Declaring Expectations with Attributes
 
-The following attributes live in the `Mantle\Testing\Attributes` namespace:
+The following attributes live in the `Mantle\Testing\Attributes` namespace.
+Each one targets a test class or a test method and is repeatable, so you can
+stack several on the same class or method. Attributes on a class also apply to
+the test classes that extend it.
 
-| Attribute | Argument | Description |
-| --- | --- | --- |
-| `Expected_Deprecation` | `string $deprecation` (required) | The test is expected to trigger a deprecation notice for this function, argument, class, file, or hook. |
-| `Expected_Incorrect_Usage` | `string $name` | The test is expected to trigger a doing it wrong notice for this function, method, or class (the first argument passed to `_doing_it_wrong()`). |
-| `Ignore_Deprecation` | `string $deprecation = '*'` | Ignore deprecation notices that match this name. Defaults to all deprecation notices. |
-| `Ignore_Incorrect_Usage` | `string $name = '*'` | Ignore doing it wrong notices that match this name. Defaults to all doing it wrong notices. |
-
-Each attribute can be applied to a test class, to a single test method, or to
-both. Attributes on a class also apply to the test classes that extend it. Every
-attribute is repeatable, so you can stack several on the same class or method.
+| Attribute | Argument | Default | Description |
+| --- | --- | --- | --- |
+| `Expected_Deprecation` | `string $deprecation` | None (required) | The function, argument, class, file, or hook the test is expected to trigger a deprecation notice for. |
+| `Expected_Incorrect_Usage` | `string $name` | `'*'` | The function, method, or class the test is expected to trigger a doing it wrong notice for (the first argument passed to `_doing_it_wrong()`). The name must match exactly, so always pass it. |
+| `Ignore_Deprecation` | `string $deprecation` | `'*'` (all notices) | The deprecation notices to ignore. Supports `*` as a wildcard. |
+| `Ignore_Incorrect_Usage` | `string $name` | `'*'` (all notices) | The doing it wrong notices to ignore. Supports `*` as a wildcard. |
 
 :::tip
 The `Ignore_Deprecation` and `Ignore_Incorrect_Usage` attributes support `*` as
@@ -211,8 +210,9 @@ class ExampleAttributeTest extends Test_Case {
 
 ## Declaring Expectations with Methods
 
-When the expectation depends on something only known while the test runs, you
-can declare it by calling one of these methods from inside the test:
+When the name of the notice depends on something only known while the test
+runs, declare the expectation by calling one of these methods from inside the
+test:
 
 - `setExpectedDeprecated( string $deprecated )`: Declare that the test is
   expected to trigger a deprecation notice for a function.
@@ -294,44 +294,3 @@ class ExampleMethodTest extends Test_Case {
 }
 ```
 
-## Upgrading from 1.x
-
-In 1.x, as with `WP_UnitTestCase`, you could declare an expected notice with an
-`@expectedDeprecated` or `@expectedIncorrectUsage` docblock annotation. These
-annotations are deprecated in 2.x in favor of the `Expected_Deprecation` and
-`Expected_Incorrect_Usage` attributes and will be removed in a future release.
-
-:::warning
-The annotations are only read when running PHPUnit 11. On PHPUnit 12 and newer
-they are silently ignored, so a test that relies on them will fail with an
-unexpected notice.
-:::
-
-Replace each annotation with the matching attribute. The annotation's value
-becomes the attribute's argument:
-
-```diff
-+use Mantle\Testing\Attributes\Expected_Deprecation;
-+use Mantle\Testing\Attributes\Expected_Incorrect_Usage;
- use Tests\Test_Case;
-
- class ExampleTest extends Test_Case {
--	/**
--	 * @expectedDeprecated example_function
--	 */
-+	#[Expected_Deprecation( 'example_function' )]
- 	public function test_deprecated_function(): void {
- 		example_function();
- 	}
-
--	/**
--	 * @expectedIncorrectUsage example_function
--	 */
-+	#[Expected_Incorrect_Usage( 'example_function' )]
- 	public function test_incorrect_usage_function(): void {
- 		example_function();
- 	}
- }
-```
-
-An annotation on the class docblock becomes an attribute on the class.
