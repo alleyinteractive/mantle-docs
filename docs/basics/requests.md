@@ -117,8 +117,8 @@ model binding, and middleware all work the same way. File-based routes in
 `routes/web.php` and `routes/rest-api.php` are still supported, and you can use
 both in the same application.
 
-```php title="app/Http/Controllers/Book_Controller.php"
-namespace App\Http\Controllers;
+```php title="app/http/controller/class-book-controller.php"
+namespace App\Http\Controller;
 
 use App\Models\Book;
 use Mantle\Http\Controller;
@@ -160,9 +160,9 @@ namespace.
 
 ### Discovering Controllers
 
-Mantle discovers attribute routes by scanning the `app/Http/Controllers`
-directory for controllers. Pass the `controllers` argument to the bootloader's
-`with_routing()` method to scan other directories:
+Route discovery is turned off by default. Turn it on with the `discover`
+argument of the bootloader's `with_routing()` method. Pass `true` to scan the
+`app/http/controller` directory for controllers:
 
 ```php title="bootstrap/app.php"
 use Mantle\Framework\Bootloader;
@@ -176,9 +176,29 @@ return Bootloader::create()
 	->with_routing(
 		web: __DIR__ . '/../routes/web.php',
 		rest_api: __DIR__ . '/../routes/rest-api.php',
-		controllers: [
-			__DIR__ . '/../app/Http/Controllers',
-			__DIR__ . '/../app/Admin/Controllers',
+		discover: true,
+	);
+	// highlight-end
+```
+
+Pass an array of directories instead to scan those directories, including any
+subdirectories:
+
+```php title="bootstrap/app.php"
+use Mantle\Framework\Bootloader;
+
+return Bootloader::create()
+	->with_kernels(
+		console: App\Console\Kernel::class,
+		http: App\Http\Kernel::class,
+	)
+	// highlight-start
+	->with_routing(
+		web: __DIR__ . '/../routes/web.php',
+		rest_api: __DIR__ . '/../routes/rest-api.php',
+		discover: [
+			__DIR__ . '/../app/http/controller',
+			__DIR__ . '/../app/admin/controller',
 		],
 	);
 	// highlight-end
@@ -226,8 +246,10 @@ class Status_Controller extends Base_Controller {}
 
 Scanning controllers on every request is slow, so you should cache the
 discovered routes in production. The `route:cache` command scans the
-controller directories and writes the routes to a cache file that Mantle loads
-instead of scanning:
+controller directories and writes the routes to `bootstrap/cache/routes.php`,
+which Mantle loads instead of scanning. Set the `APP_ROUTES_CACHE` environment
+variable to change the cache file's path, relative to the `bootstrap`
+directory.
 
 ```bash
 bin/mantle route:cache
@@ -243,12 +265,16 @@ bin/mantle route:clear
 
 ### Generating an Attribute Controller
 
-The `make:controller` command generates a controller that declares its routes
-with attributes:
+The `make:controller` command generates a controller with an `index()` method
+that declares a `#[Get]` route. The route's URI comes from the class name, so
+`Featured_Book_Controller` gets `#[Get( '/featured-book' )]`:
 
 ```bash
-bin/mantle make:controller Book_Controller
+bin/mantle make:controller Featured_Book_Controller
 ```
+
+With the `--invokable` option, the `#[Get]` route is declared on the
+controller's `__invoke()` method instead.
 
 ### HTTP Method Attributes
 
@@ -269,7 +295,7 @@ Every HTTP method attribute accepts the same arguments:
 
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
-| `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). Supports [route parameters](#route-parameters). |
+| `uri`        | `string`                | `'/'`   | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). Supports [route parameters](#route-parameters). |
 | `name`       | `?string`               | `null`  | The route's name, used to [generate URLs](#generating-urls-to-named-routes). Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
 | `middleware` | `string\|array<string>` | `[]`    | Middleware for this route, added after the controller's and the method's [`#[Middleware]`](#middleware). |
 | `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters, keyed by parameter name. |
@@ -325,7 +351,7 @@ custom combination of methods. It targets methods and can be repeated.
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
 | `methods`    | `string\|array<string>` | —       | The HTTP methods the route responds to, such as `'GET'` or `[ 'GET', 'POST' ]`. Case-insensitive. Required. |
-| `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). |
+| `uri`        | `string`                | `'/'`   | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). |
 | `name`       | `?string`               | `null`  | The route's name. Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
 | `middleware` | `string\|array<string>` | `[]`    | Middleware for this route. |
 | `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters. |
@@ -402,13 +428,13 @@ class Dashboard_Controller extends Controller {
 
 `#[Without_Middleware]` [removes middleware](#removing-middleware) that would
 otherwise apply, such as middleware from the `web` group or from the
-controller's `#[Middleware]`. On a controller class it applies to every route
+controller's `#[Middleware]`. With no arguments it removes all middleware. On a controller class it applies to every route
 the controller declares; on a method it applies to that method's routes. It
 can be repeated.
 
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
-| `middleware` | `string\|array<string>` | —       | The middleware name, class, or alias to remove, or an array of them. Required. |
+| `middleware` | `string\|array<string>` | `'*'`   | The middleware name, class, or alias to remove, or an array of them. `'*'` removes all middleware. |
 
 ```php
 use Mantle\Http\Controller;
