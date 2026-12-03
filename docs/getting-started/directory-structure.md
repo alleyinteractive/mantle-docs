@@ -9,34 +9,40 @@ tree is assumed to be placed inside of a `wp-content/plugin/{site}` folder.
 .
 ├── README.md
 ├── app
-│   ├── console
-│   │   └── class-example-command.php
-│   ├── jobs
-│   │   └── class-example-job.php
-│   ├── models
-│   │   └── class-example-post.php
-│   └── providers
-│       └── class-app-service-provider.php
+│   ├── console
+│   │   └── class-kernel.php
+│   ├── exceptions
+│   │   └── class-handler.php
+│   ├── http
+│   │   ├── class-kernel.php
+│   │   ├── controller
+│   │   └── middleware
+│   ├── jobs
+│   │   └── class-example-job.php
+│   ├── models
+│   │   └── class-post.php
+│   └── providers
+│       └── class-app-service-provider.php
 ├── bootstrap
-│   └── app.php
+│   └── app.php
 ├── composer.json
 ├── config
-│   └── app.php
+│   └── app.php
 ├── database
-│   ├── factories
-│   │   └── class-post-factory.php
-│   └── seeds
-│       └── class-database-seeder.php
+│   ├── factory
+│   │   └── class-post-factory.php
+│   └── seeds
+│       └── class-database-seeder.php
 ├── routes
-│   ├── cli.php
-│   ├── rest-api.php
-│   └── web.php
+│   ├── console.php
+│   ├── rest-api.php
+│   └── web.php
 └── tests
-    ├── class-test-case.php
-    ├── feature
-    │   └── test-example.php
-    └── unit
-        └── test-example.php
+    ├── Feature
+    │   └── ExampleTest.php
+    ├── Unit
+    ├── TestCase.php
+    └── bootstrap.php
 ```
 
 # Root Directory
@@ -67,11 +73,14 @@ initialize the database for testing. For more information about this, read the
 
 ## The Routes Directory
 
-The `routes` directory contains all of the application's HTTP route definitions.
-By default, this includes `web.php` and `rest-api.php` for web and REST API
-routes, respectively.
+The `routes` directory contains all of the application's route definitions. By
+default, this includes `web.php` and `rest-api.php` for web and REST API routes,
+respectively, and `console.php` for closure-based console commands, which is
+loaded by the console kernel.
 
 ## The Tests Directory
 
 The `tests` directory contains the automated tests for the application powered
-by PHPUnit and the Mantle Test Framework.
+by PHPUnit and the Mantle Test Framework. Tests are autoloaded using PSR-4 under
+the `App\Tests` namespace (for example, `tests/Feature/ExampleTest.php` is
+`App\Tests\Feature\ExampleTest`).
