@@ -38,36 +38,27 @@ bin/mantle make:command <name>
 
 ### Command Structure
 
-After generating a command, you should define the `$signature` and
-`$description` properties. The `$signature` property defines the command's name
-along with its arguments and options. The `handle()` method is called when the
-command is run. The Mantle Service Container will automatically inject all
-dependencies that are type-hinted in the `handle()` method. The following
-command would be registered as `wp mantle example:my-command`:
+After generating a command, describe it with the `#[Command]` attribute. Its
+`signature` defines the command's name along with its arguments and options. The
+`handle()` method is called when the command is run. The Mantle Service Container
+will automatically inject all dependencies that are type-hinted in the `handle()`
+method. The following command would be registered as
+`wp mantle example:my-command`:
 
 ```php
 namespace App\Console;
 
+use Mantle\Console\Attributes\Command as Command_Attribute;
 use Mantle\Console\Command;
 
 /**
  * Example_Command Controller
  */
+#[Command_Attribute(
+	signature: 'example:my-command {post_id} {--dry-run}',
+	description: 'An example command.',
+)]
 class Example_Command extends Command {
-	/**
-	 * The console command signature.
-	 *
-	 * @var string
-	 */
-	protected $signature = 'example:my-command {post_id} {--dry-run}';
-
-	/**
-	 * The console command description.
-	 *
-	 * @var string
-	 */
-	protected $description = 'An example command.';
-
 	/**
 	 * Callback for the command.
 	 */
@@ -80,8 +71,52 @@ class Example_Command extends Command {
 }
 ```
 
-The command name can also be defined separately in the `$name` property. If it
-is, the name will be prepended to the `$signature` automatically.
+The attribute's class name matches the `Command` base class, so import it under
+an alias such as `Command_Attribute`. It accepts the following named arguments:
+
+| Argument | Description |
+| --- | --- |
+| `name` | The command's name, such as `example:my-command`. When a `signature` is also given and doesn't already start with the name, the name is prepended to it. |
+| `signature` | The command's name, arguments, and options. See [Defining Input Expectations](#defining-input-expectations). |
+| `description` | A one-line description shown in `wp mantle list`. |
+| `help` | Longer help text shown when the command is run with `--help`. |
+
+A command needs either a `name` or a `signature`. The `name` alone is enough for a
+command that takes no input:
+
+```php
+#[Command_Attribute( name: 'example:sync', description: 'Sync the example data.' )]
+class Sync_Command extends Command {
+	// ...
+}
+```
+
+### Upgrading from 1.x
+
+In 1.x, a command was configured with the `$name`, `$signature`, `$description`,
+`$short_description`, and `$help` properties. These properties still work in 2.x
+but are deprecated in favor of the `#[Command]` attribute. Move each property into
+the argument of the same name. `$short_description` also moves to `description`,
+since it was the text shown in the command list when set:
+
+```diff
++use Mantle\Console\Attributes\Command as Command_Attribute;
+ use Mantle\Console\Command;
+
++#[Command_Attribute(
++	signature: 'example:my-command {post_id} {--dry-run}',
++	description: 'An example command.',
++)]
+ class Example_Command extends Command {
+-	protected $signature = 'example:my-command {post_id} {--dry-run}';
+-
+-	protected $description = 'An example command.';
+-
+ 	public function handle(): void {
+ 		// ...
+ 	}
+ }
+```
 
 ### Closure Commands
 
@@ -130,8 +165,8 @@ class Kernel extends Console_Kernel {
 
 ## Defining Input Expectations
 
-Arguments and options are defined in the command's `$signature` property, each
-wrapped in curly braces. Options are prefixed with two dashes (`--`).
+Arguments and options are defined in the `signature` argument of the command's
+`#[Command]` attribute, each wrapped in curly braces. Options are prefixed with two dashes (`--`).
 
 ### Arguments
 
@@ -140,13 +175,13 @@ or provide a default value with `=`:
 
 ```php
 // Required argument.
-protected $signature = 'example:my-command {user}';
+#[Command_Attribute( signature: 'example:my-command {user}' )]
 
 // Optional argument.
-protected $signature = 'example:my-command {user?}';
+#[Command_Attribute( signature: 'example:my-command {user?}' )]
 
 // Optional argument with a default value.
-protected $signature = 'example:my-command {user=admin}';
+#[Command_Attribute( signature: 'example:my-command {user=admin}' )]
 ```
 
 ### Options
@@ -157,16 +192,16 @@ defined before the option name, separated by a `|`:
 
 ```php
 // Boolean switch: --dry-run
-protected $signature = 'example:my-command {--dry-run}';
+#[Command_Attribute( signature: 'example:my-command {--dry-run}' )]
 
 // Option with a value: --format=json
-protected $signature = 'example:my-command {--format=}';
+#[Command_Attribute( signature: 'example:my-command {--format=}' )]
 
 // Option with a default value.
-protected $signature = 'example:my-command {--format=table}';
+#[Command_Attribute( signature: 'example:my-command {--format=table}' )]
 
 // Option with a shortcut: -F json
-protected $signature = 'example:my-command {--F|format=}';
+#[Command_Attribute( signature: 'example:my-command {--F|format=}' )]
 ```
 
 ### Input Arrays
@@ -175,10 +210,10 @@ Arguments and options can accept multiple values by appending `*`:
 
 ```php
 // wp mantle example:my-command 1 2 3
-protected $signature = 'example:my-command {post_ids*}';
+#[Command_Attribute( signature: 'example:my-command {post_ids*}' )]
 
 // wp mantle example:my-command --id=1 --id=2
-protected $signature = 'example:my-command {--id=*}';
+#[Command_Attribute( signature: 'example:my-command {--id=*}' )]
 ```
 
 ### Input Descriptions
@@ -187,9 +222,9 @@ Descriptions can be assigned to arguments and options by separating the name
 from the description with a colon surrounded by spaces:
 
 ```php
-protected $signature = 'example:my-command
+#[Command_Attribute( signature: 'example:my-command
 	{post_id : The ID of the post to process}
-	{--dry-run : Whether to run without making changes}';
+	{--dry-run : Whether to run without making changes}' )]
 ```
 
 ### Retrieving Input
