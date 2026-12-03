@@ -67,10 +67,10 @@ const config: Config = {
 
             return `https://github.com/alleyinteractive/mantle-docs/edit/main/versioned_docs/version-${version}/${docPath}`;
           },
-          lastVersion: 'current',
+          lastVersion: '1.x',
           versions: {
             current: {
-              label: '1.x',
+              label: '2.x',
             },
           },
         },
@@ -80,7 +80,7 @@ const config: Config = {
           ignorePatterns: [
             '/tags/**',
             '/docs/0.12.x/**',
-            '/next/**',
+            '/docs/next/**',
             '/llms.txt',
             '/llms-full.txt',
             '**/*.md',
@@ -111,7 +111,7 @@ const config: Config = {
           includeBlog: false,
           includePages: false,
           includeVersionedDocs: false,
-          excludeRoutes: ['/docs/0.12.x/**', '/next/**'],
+          excludeRoutes: ['/docs/0.12.x/**', '/docs/next/**'],
         },
         llmsTxt: {
           enableLlmsFullTxt: true,
@@ -123,7 +123,7 @@ const config: Config = {
           includeBlog: false,
           includePages: false,
           includeVersionedDocs: false,
-          excludeRoutes: ['/docs/0.12.x/**', '/next/**'],
+          excludeRoutes: ['/docs/0.12.x/**', '/docs/next/**'],
           optionalLinks: [
             {
               title: 'Mantle Framework on GitHub',

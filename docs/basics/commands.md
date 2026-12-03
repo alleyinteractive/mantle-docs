@@ -346,7 +346,7 @@ must be run through `wp mantle`.
 | `model:discover` | Discover models within the application for automatic registration. |
 | `package:discover` | Discover package service providers from Composer. |
 | `queue:run {queue=default}` | Run jobs from a queue. See [Queue](../features/queue.md). |
-| `queue:cleanup` | Delete old queue jobs. |
+| `queue:cleanup {--legacy}` | Delete old queue jobs. `--legacy` also deletes jobs left in the 1.x `mantle_queue` post type. |
 | `route:list` | List the registered routes in the application. |
 | `test-config` | Create a `wp-test-config.php` file for local development. |
 | `vendor:publish` | Publish assets from vendor packages. See [Package Development](../architecture/package-development.md#publishing-assets). |

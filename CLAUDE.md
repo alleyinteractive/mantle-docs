@@ -27,11 +27,11 @@ Broken links fail the build (`onBrokenLinks: 'throw'` in `docusaurus.config.ts`)
 
 ## Architecture
 
-- **`docs/`** — the current/unreleased documentation (labeled "1.x" in the UI). Edits here affect `/docs/...` on the live site.
+- **`docs/`** — the unreleased documentation (labeled "2.x" in the UI, served at `/docs/next/...` with an unreleased banner). The default version is `1.x` (`lastVersion` in `docusaurus.config.ts`), served at `/docs/...` from `versioned_docs/version-1.x/`.
 - **`versioned_docs/version-<X>/`** — snapshots of older doc versions. `versions.json` lists them. Do not edit current docs and expect old versions to update; each version is an independent copy.
 - **`versioned_sidebars/`** — sidebar configuration frozen at each version snapshot.
 - **`sidebars.ts`** — sidebar config for the current docs. All top-level pages must be listed here or under a `generated-index` category to appear in navigation.
-- **`docusaurus.config.ts`** — site config. Notable: `lastVersion: 'current'`, Algolia search (`indexName: 'mantle'`), `gtag` analytics, Prism languages (`bash, json, php, diff`), and the `@signalwire/docusaurus-plugin-llms-txt` plugin + theme (see AI-agent docs below).
+- **`docusaurus.config.ts`** — site config. Notable: `lastVersion: '1.x'`, Algolia search (`indexName: 'mantle'`), `gtag` analytics, Prism languages (`bash, json, php, diff`), and the `@signalwire/docusaurus-plugin-llms-txt` plugin + theme (see AI-agent docs below).
 - **`src/theme.ts`** — custom Prism light/dark themes imported by `docusaurus.config.ts`.
 - **`src/pages/index.tsx`** — custom homepage (not a doc page).
 - **`src/components/`** — React components used in MDX pages (`HomepageFeatures`, `HomepageExamples`, `Features`, `TOCInlineWrapped`).
@@ -45,7 +45,7 @@ Broken links fail the build (`onBrokenLinks: 'throw'` in `docusaurus.config.ts`)
 
 The site is built to be consumed by LLMs/agents, not just browsers:
 
-- `@signalwire/docusaurus-plugin-llms-txt` generates `/llms.txt` (index) and `/llms-full.txt` (full corpus) at build time, plus per-page `.md` files. Configured in `docusaurus.config.ts` to include current docs only — versioned docs (`/docs/0.12.x/**`) and `/next/**` are excluded.
+- `@signalwire/docusaurus-plugin-llms-txt` generates `/llms.txt` (index) and `/llms-full.txt` (full corpus) at build time, plus per-page `.md` files. Configured in `docusaurus.config.ts` to include the default (`1.x`) docs only — older versions (`/docs/0.12.x/**`) and the unreleased docs (`/docs/next/**`) are excluded.
 - `@signalwire/docusaurus-theme-llms-txt` adds the "Copy as Markdown" / "Open in ChatGPT/Claude" UI on doc pages.
 - These generated files are excluded from `sitemap.xml` (see `sitemap.ignorePatterns`) and the edge function serves them via content negotiation.
 - When adding plugins or changing the docs structure, keep these exclusion lists in sync so versioned/draft content doesn't leak into the LLM corpus.
@@ -54,7 +54,7 @@ The site is built to be consumed by LLMs/agents, not just browsers:
 
 - Current docs live in `docs/`. Use `.md` for plain Markdown, `.mdx` when you need React/JSX (e.g., `<Tabs>`, custom components).
 - When moving or renaming a doc page, update `sidebars.ts` AND add a 301 entry to `static/_redirects`.
-- When changing code snippets, also update the equivalent page in `versioned_docs/version-0.12.x/` only if the fix is a correction that applies to that released version. Feature additions should land in current docs only.
+- 1.x (`versioned_docs/version-1.x/`) and 2.x (`docs/`) are both maintained. Any fix or feature that applies to both versions must be made in both places in the same change; editing one copy does not update the other. Only 2.x-only changes (such as the database-backed queue) go in `docs/` alone, and only 1.x-only changes go in `versioned_docs/version-1.x/` alone. Touch `versioned_docs/version-0.12.x/` only for corrections that apply to that release.
 - Redirect-only URL rewrites belong in `static/_redirects`, not in Docusaurus config.
 
 ## Documentation style (from .github/copilot-instructions.md)

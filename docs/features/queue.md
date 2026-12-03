@@ -1,14 +1,15 @@
 ---
 title: Queues
-description: Dispatch jobs and closures to a WordPress-backed queue that runs them in the background.
+description: Dispatch jobs and closures to a database-backed queue that runs them in the background.
 ---
 
 # Queues
 
 Mantle provides a Queue interface for queueing asynchronous jobs that should be
-run in the background instead of blocking the user's request. The process is
-abstracted so that another queue provider could be used but only
-WordPress-backed queues are supported out of the box.
+run in the background instead of blocking the user's request. Jobs are stored in
+a dedicated `{prefix}mantle_queue` database table and processed by WordPress
+cron. The process is abstracted so that another queue provider could be used,
+but only the database-backed queue is supported out of the box.
 
 :::tip Mantle's Queue System Can Be Used In Any WordPress Project
 
@@ -245,18 +246,18 @@ class Sync_Post implements Job, Can_Queue {
 
 ### Retrying Failed Jobs
 
-Failed jobs are not retried by default. To automatically retry a job when it
-fails, set the `$retry` property on the job to `true`. The `$retry_backoff`
-property sets the number of seconds to wait before the job is retried:
+A job is attempted once by default. To retry a job when it fails, set the
+`$tries` property to the maximum number of times the job may be attempted. The
+`$retry_backoff` property sets the number of seconds to wait before each retry:
 
 ```php
 class Sync_Post implements Job, Can_Queue {
 	use Queueable, Dispatchable;
 
 	/**
-	 * Retry the job if it fails.
+	 * The number of times the job may be attempted.
 	 */
-	public bool $retry = true;
+	public int $tries = 3;
 
 	/**
 	 * Seconds to wait before retrying the job.
@@ -265,13 +266,14 @@ class Sync_Post implements Job, Can_Queue {
 }
 ```
 
-:::warning
-A job with `$retry` enabled will be retried every time it fails. Make sure the
-job can eventually succeed or disable retries on it (for example, in the
-`failed()` method) to prevent it from retrying forever.
-:::
+An attempt is counted when a worker starts the job, not when it finishes. A job
+that crashes its worker (a fatal error or a timeout that kills the PHP process)
+still uses up an attempt, and once it is out of tries it is marked as failed
+instead of being retried forever. The `failed()` method is called each time an
+attempt throws, so it may run more than once for a job with multiple tries.
 
 Failed jobs can also be retried manually from the [queue admin](#queue-admin).
+Retrying a job from the admin resets its attempts.
 
 ### Job Timeout
 
@@ -283,6 +285,11 @@ run for:
 ```php
 public int $timeout = 1800;
 ```
+
+If a worker is killed while a job is running, the job stays locked until its
+timeout passes. When a batch starts, the queue schedules a run for the moment
+the oldest lock expires so that the job is picked up again by another worker
+(counting as another attempt).
 
 ## Queue Worker
 
@@ -301,9 +308,20 @@ meaning only a single batch will be processed at a time. A value of 2 would
 allow for two batches to be processed concurrently, and so on. The value should
 be adjusted based on the site's server resources and the number of queued jobs.
 
+Multiple workers can safely run against the same queue at the same time. Each
+job is claimed with an atomic database update before it runs, so a job is never
+run by two workers at once.
+
 Jobs will be deleted from the queue after a week once they have either completed
 or failed. This can be configured via the `queue.delete_after` configuration
-value or `QUEUE_DELETE_AFTER` environment variable.
+value or `QUEUE_DELETE_AFTER` environment variable. The cleanup runs daily at
+midnight through the [task scheduler](./scheduling-tasks.md), and the schedule can be
+changed with the `mantle_queue_cleanup_schedule` filter:
+
+```php
+// Clean up old jobs every hour instead.
+add_filter( 'mantle_queue_cleanup_schedule', fn () => '0 * * * *' );
+```
 
 ### Running the Queue Manually
 
@@ -321,6 +339,42 @@ Old completed and failed jobs can be deleted immediately with the
 
 ```bash
 wp mantle queue:cleanup
+```
+
+## Job Storage
+
+Jobs are stored in the `{prefix}mantle_queue` table (for example,
+`wp_mantle_queue`). The table is created automatically when the queue service
+provider boots and its schema version is tracked in the `mantle_queue_db_version`
+option. On multisite, each site gets its own table: it is created when a new
+site is initialized and dropped by WordPress when the site is deleted.
+
+Each row holds the serialized job along with its queue, status, attempts, and
+the time it becomes available to run. A job moves through the following
+statuses, available as the `Mantle\Queue\Jobs\Status` enum:
+
+| Status | Description |
+| --- | --- |
+| `pending` | Waiting to be run. Delayed jobs and jobs waiting on a retry backoff stay pending until their scheduled time. |
+| `running` | Claimed by a worker and locked until its [timeout](#job-timeout) passes. |
+| `completed` | Ran successfully. |
+| `failed` | Threw an exception and has no attempts left. |
+
+Every job also keeps a log of the events that happened to it (starting,
+finishing, failing with the exception and stack trace, and retrying), which is
+shown on the job's page in the [queue admin](#queue-admin).
+
+The table can be queried like any other model through
+`Mantle\Queue\Jobs\Database_Job_Record`:
+
+```php
+use Mantle\Queue\Jobs\Database_Job_Record;
+use Mantle\Queue\Jobs\Status;
+
+$failed = Database_Job_Record::query()
+	->where( 'queue', 'default' )
+	->where( 'status', Status::FAILED->value )
+	->get();
 ```
 
 ## Configuration
@@ -374,6 +428,34 @@ Event::listen( Job_Failed::class, function ( Job_Failed $event ) {
 } );
 ```
 
+## Upgrading From 1.x
+
+Mantle 1.x stored queue jobs as posts in a `mantle_queue` post type. Mantle 2.x
+moves them to the dedicated `{prefix}mantle_queue` table, which keeps queue
+writes out of `wp_posts` and lets jobs be claimed atomically.
+
+- Jobs left in the old post type are not moved to the new table and will not be
+  run. Let the queue drain before deploying the upgrade, then delete the old
+  posts with the `--legacy` flag:
+
+  ```bash
+  wp mantle queue:cleanup --legacy
+  ```
+
+- The post-based provider classes under `Mantle\Queue\Providers\WordPress`
+  (`Provider`, `Meta_Key`, `Queue_Record`, `Post_Status`, `Scheduler`, and
+  `Queue_Worker_Job`) were removed. Use `Mantle\Queue\Database_Queue_Provider`,
+  `Mantle\Queue\Database_Scheduler`, and the `Mantle\Queue\Jobs\*` classes
+  (`Job`, `Database_Job`, `Database_Job_Record`, and `Status`) instead. The
+  provider is still registered under the `wordpress` name, so
+  `QUEUE_CONNECTION` does not need to change.
+- The `$retry` job property was replaced by [`$tries`](#retrying-failed-jobs).
+  A job that set `$retry = true` should set `$tries` to the number of attempts
+  it may make.
+- Custom providers implementing `Mantle\Contracts\Queue\Provider` must accept
+  an optional `?string $queue` argument in `push()`, rename `pending_count()`
+  to `pending_size()`, and add a `size()` method.
+
 ## Testing
 
 Queued jobs can be asserted against and processed in tests. See [Testing: Cron
@@ -381,7 +463,7 @@ and Queue](../testing/cron.md#queue) for more information.
 
 ## Queue Admin
 
-The WordPress-powered queue includes an admin page for monitoring the queue
+The queue includes an admin page for monitoring the queue
 status, reviewing pending/failed/completed jobs, and retrying failed jobs. It is
 accessible via the WordPress admin under the `Tools` menu and can be disabled by
 setting the `queue.enable_admin` configuration value or `QUEUE_ENABLE_ADMIN`
