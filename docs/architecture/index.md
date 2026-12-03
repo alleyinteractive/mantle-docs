@@ -275,9 +275,9 @@ binding key:
 | `Blade` | `Illuminate\View\Compilers\BladeCompiler` | `blade.compiler` |
 | `Cache` | `Mantle\Cache\WordPress_Cache_Repository` | `cache` |
 | `Config` | `Mantle\Config\Repository` | `config` |
-| `Console` | `Mantle\Contracts\Console\Kernel` | |
+| `Console` | `Mantle\Contracts\Console\Kernel` | `Mantle\Contracts\Console\Kernel` |
 | `Event` | `Mantle\Events\Dispatcher` | `events` |
-| `Http` | `Mantle\Http_Client\Factory` | |
+| `Http` | `Mantle\Http_Client\Factory` | `Mantle\Http_Client\Factory` |
 | `Log` | `Mantle\Log\Log_Manager` | `log` |
 | `Queue` | `Mantle\Queue\Queue_Manager` | `queue` |
 | `Request` | `Mantle\Http\Request` | `request` |
@@ -292,9 +292,8 @@ All facades exist in the `Mantle\Facade` namespace.
 ### Writing a Facade
 
 To create your own facade, extend `Mantle\Facade\Facade` and add the
-`#[Facade_Accessor]` attribute to the class. The attribute takes one argument,
-the service container binding the facade resolves. Static calls on the facade
-are forwarded to that instance.
+`#[Facade_Accessor]` attribute to the class. Static calls on the facade are
+forwarded to the instance the service container resolves for the accessor.
 
 ```php
 namespace App\Facades;
@@ -306,34 +305,20 @@ use Mantle\Facade\Facade;
 class Analytics extends Facade {}
 ```
 
-| Argument | Type | Description |
-| --- | --- | --- |
-| `$accessor` | `string` | The service container binding to resolve, such as `cache` or a class name. |
-
 With `analytics` bound in the container (for example, as a singleton in a
 service provider), `Analytics::track( 'signup' )` calls `track()` on that
 instance.
 
-:::note Upgrading from 1.x
+#### `#[Facade_Accessor]`
 
-In 1.x, a facade defined its binding by overriding the
-`get_facade_accessor()` method. That method still works in 2.x but is
-deprecated. Replace it with the `#[Facade_Accessor]` attribute:
+`Mantle\Facade\Attributes\Facade_Accessor` targets a facade class. It is
+inherited, so a class that extends a facade uses its parent's accessor unless
+it declares its own. Calling a facade that has no accessor throws a
+`RuntimeException`.
 
-```diff
-+use Mantle\Facade\Attributes\Facade_Accessor;
- use Mantle\Facade\Facade;
-
--class Analytics extends Facade {
--	protected static function get_facade_accessor(): string {
--		return 'analytics';
--	}
--}
-+#[Facade_Accessor( 'analytics' )]
-+class Analytics extends Facade {}
-```
-
-:::
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `$accessor` | `string` | Required | The service container binding to resolve, such as `cache` or a class name like `Mantle\Http_Client\Factory::class`. |
 
 ## Aliases
 
