@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   deployments: write
+  pull-requests: write
 
 concurrency:
   group: deploy-${{ github.head_ref || github.ref_name }}
@@ -32,6 +33,7 @@ jobs:
       - run: npm run build
 
       - name: Deploy to Cloudflare Pages
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -39,3 +41,16 @@ jobs:
           wranglerVersion: "4"
           command: pages deploy --branch=${{ github.head_ref || github.ref_name }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment preview URL
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "Preview deployed for ${HEAD_SHA}: ${ALIAS_URL:-$DEPLOYMENT_URL}
+
+          This commit's deployment: ${DEPLOYMENT_URL}"
