@@ -80,8 +80,12 @@ class Example_Command extends Command {
 | --- | --- | --- | --- |
 | `name` | `?string` | `null` | The command's name, such as `example:my-command`. When a `signature` is also given and doesn't already start with the name, the name is prepended to it. |
 | `signature` | `?string` | `null` | The command's name, arguments, and options. See [Defining Input Expectations](#defining-input-expectations). |
-| `description` | `string` | `''` | A one-line description shown in `wp mantle list`. |
-| `help` | `string` | `''` | Longer help text shown when the command is run with `--help`. |
+| `description` | `?string` | `null` | A one-line description shown in `wp mantle list`. |
+| `help` | `?string` | `null` | Longer help text shown when the command is run with `--help`. |
+
+Any argument left unset is inherited from a `#[Console_Command]` on a parent
+class, so a base command can share its `help` text or `description` with every
+command that extends it.
 
 A command needs either a `name` or a `signature`. The `name` is the first
 argument, so a command that takes no input can pass it alone:
