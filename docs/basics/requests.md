@@ -60,8 +60,9 @@ Route::get( '/endpoint', function() {
 
 ### Controller Routes
 
-You can use a controller to handle routes as well. In the future, resource and
-automatic controller routing will be added.
+You can use a controller to handle routes as well. Controllers can also declare
+their own routes with [attributes](#attribute-routes) instead of being
+registered in a routes file.
 
 ```php title="routes/web.php"
 Route::get( '/controller-endpoint', Controller_Class::class . '@method_to_invoke' );
@@ -105,6 +106,344 @@ Invokable controllers are also generate-able through the CLI.
 
 ```bash
 wp mantle make:controller Invokable_Controller --invokable
+```
+
+## Attribute Routes
+
+Controllers can declare their routes with PHP attributes. Mantle discovers the
+controllers, reads their attributes, and registers the routes with the same
+router that file-based routes use, so route parameters, named routes, route
+model binding, and middleware all work the same way. File-based routes in
+`routes/web.php` and `routes/rest-api.php` are still supported, and you can use
+both in the same application.
+
+```php title="app/Http/Controllers/Book_Controller.php"
+namespace App\Http\Controllers;
+
+use App\Models\Book;
+use Mantle\Http\Controller;
+use Mantle\Http\Request;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Middleware;
+use Mantle\Http\Routing\Attributes\Name_Prefix;
+use Mantle\Http\Routing\Attributes\Post;
+use Mantle\Http\Routing\Attributes\Prefix;
+
+#[Prefix( '/books' )]
+#[Name_Prefix( 'books.' )]
+#[Middleware( 'auth' )]
+class Book_Controller extends Controller {
+	#[Get( '/', name: 'index' )]
+	public function index() {
+		return Book::all();
+	}
+
+	#[Get( '/{book}', name: 'show' )]
+	public function show( Book $book ) {
+		return $book;
+	}
+
+	#[Post( '/', name: 'store', middleware: [ 'can:edit_posts' ] )]
+	public function store( Request $request ) {
+		// ...
+	}
+}
+```
+
+The controller above registers `GET /books` (named `books.index`),
+`GET /books/{book}` (named `books.show`), and `POST /books` (named
+`books.store`). Every route requires the `auth` middleware and the `POST` route
+also requires the `can:edit_posts` middleware.
+
+All of the route attributes live in the `Mantle\Http\Routing\Attributes`
+namespace.
+
+### Discovering Controllers
+
+Mantle discovers attribute routes by scanning the `app/Http/Controllers`
+directory for controllers. Pass the `controllers` argument to the bootloader's
+`with_routing()` method to scan other directories:
+
+```php title="bootstrap/app.php"
+use Mantle\Framework\Bootloader;
+
+return Bootloader::create()
+	->with_kernels(
+		console: App\Console\Kernel::class,
+		http: App\Http\Kernel::class,
+	)
+	// highlight-start
+	->with_routing(
+		web: __DIR__ . '/../routes/web.php',
+		rest_api: __DIR__ . '/../routes/rest-api.php',
+		controllers: [
+			__DIR__ . '/../app/Http/Controllers',
+			__DIR__ . '/../app/Admin/Controllers',
+		],
+	);
+	// highlight-end
+```
+
+Discovered web routes are placed in the `web` middleware group, the same as
+routes in `routes/web.php`. Routes on a controller with a
+[`#[Rest_Namespace]`](#rest_namespace) attribute are registered as REST API
+routes in the `rest-api` middleware group.
+
+Route names must be unique across discovered routes and file-based routes.
+Mantle throws an exception when two routes share a name.
+
+### Caching Discovered Routes
+
+Scanning controllers on every request is slow, so you should cache the
+discovered routes in production. The `route:cache` command scans the
+controller directories and writes the routes to a cache file that Mantle loads
+instead of scanning:
+
+```bash
+bin/mantle route:cache
+```
+
+Run `route:cache` again after you add, remove, or change a route attribute, and
+make it part of your deployment process. To remove the cache and go back to
+scanning on each request, use `route:clear`:
+
+```bash
+bin/mantle route:clear
+```
+
+### Generating an Attribute Controller
+
+The `make:controller` command generates a controller that declares its routes
+with attributes:
+
+```bash
+bin/mantle make:controller Book_Controller
+```
+
+### HTTP Method Attributes
+
+Add one of the HTTP method attributes to a public controller method to register
+a route for it. Each attribute targets methods and can be repeated, so one
+method can respond to more than one route.
+
+| Attribute   | HTTP methods                                 |
+| ----------- | -------------------------------------------- |
+| `#[Get]`    | `GET`, `HEAD`                                |
+| `#[Post]`   | `POST`                                       |
+| `#[Put]`    | `PUT`                                        |
+| `#[Patch]`  | `PATCH`                                      |
+| `#[Delete]` | `DELETE`                                     |
+| `#[Any]`    | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` |
+
+Every HTTP method attribute accepts the same arguments:
+
+| Argument     | Type                    | Default | Description |
+| ------------ | ----------------------- | ------- | ----------- |
+| `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). Supports [route parameters](#route-parameters). |
+| `name`       | `?string`               | `null`  | The route's name, used to [generate URLs](#generating-urls-to-named-routes). Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
+| `middleware` | `string\|array<string>` | `[]`    | Middleware for this route, added after the controller's [`#[Middleware]`](#middleware). |
+| `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters, keyed by parameter name. |
+
+```php
+use App\Models\Book;
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Delete;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Patch;
+use Mantle\Http\Routing\Attributes\Put;
+
+class Book_Controller extends Controller {
+	#[Get( '/books/{id}', name: 'books.show', where: [ 'id' => '[0-9]+' ] )]
+	#[Get( '/library/{id}', where: [ 'id' => '[0-9]+' ] )]
+	public function show( int $id ) {
+		return Book::find( $id );
+	}
+
+	#[Put( '/books/{book}' )]
+	#[Patch( '/books/{book}' )]
+	public function update( Book $book ) {
+		// ...
+	}
+
+	#[Delete( '/books/{book}', middleware: 'can:delete_posts' )]
+	public function destroy( Book $book ) {
+		// ...
+	}
+}
+```
+
+An invokable controller can put the attribute on its `__invoke()` method:
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Any;
+
+class Webhook_Controller extends Controller {
+	#[Any( '/webhook' )]
+	public function __invoke() {
+		// ...
+	}
+}
+```
+
+### Route
+
+`#[Route]` registers a route for any set of HTTP methods. Use it when none of
+the HTTP method attributes fit, such as an `OPTIONS` route or a route for a
+custom combination of methods. It targets methods and can be repeated.
+
+| Argument     | Type                    | Default | Description |
+| ------------ | ----------------------- | ------- | ----------- |
+| `methods`    | `string\|array<string>` | —       | The HTTP methods the route responds to, such as `'GET'` or `[ 'GET', 'POST' ]`. Required. |
+| `uri`        | `string`                | `''`    | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). |
+| `name`       | `?string`               | `null`  | The route's name. Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
+| `middleware` | `string\|array<string>` | `[]`    | Middleware for this route. |
+| `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Route;
+
+class Search_Controller extends Controller {
+	#[Route( methods: [ 'GET', 'POST' ], uri: '/search', name: 'search' )]
+	public function __invoke() {
+		// ...
+	}
+}
+```
+
+### Prefix
+
+`#[Prefix]` targets a controller class and prepends a URI prefix to every route
+the controller declares.
+
+| Argument | Type     | Default | Description |
+| -------- | -------- | ------- | ----------- |
+| `prefix` | `string` | —       | The URI prefix, such as `'/books'`. Required. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Prefix;
+
+#[Prefix( '/account' )]
+class Account_Controller extends Controller {
+	// Registers GET /account/settings.
+	#[Get( '/settings' )]
+	public function settings() {
+		// ...
+	}
+}
+```
+
+### Middleware
+
+`#[Middleware]` assigns [middleware](#route-middleware) to routes. On a
+controller class it applies to every route the controller declares; on a
+method it applies to that method's routes. It can be repeated.
+
+| Argument     | Type                    | Default | Description |
+| ------------ | ----------------------- | ------- | ----------- |
+| `middleware` | `string\|array<string>` | —       | The middleware name, class, or alias to apply, or an array of them. Required. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Middleware;
+
+#[Middleware( 'auth' )]
+class Dashboard_Controller extends Controller {
+	#[Get( '/dashboard' )]
+	public function index() {
+		// ...
+	}
+
+	#[Get( '/dashboard/settings' )]
+	#[Middleware( [ 'can:manage_options', Example_Middleware::class ] )]
+	public function settings() {
+		// ...
+	}
+}
+```
+
+### Without_Middleware
+
+`#[Without_Middleware]` [removes middleware](#removing-middleware) that would
+otherwise apply, such as middleware from the `web` group or from the
+controller's `#[Middleware]`. On a controller class it applies to every route
+the controller declares; on a method it applies to that method's routes. It
+can be repeated.
+
+| Argument     | Type                    | Default | Description |
+| ------------ | ----------------------- | ------- | ----------- |
+| `middleware` | `string\|array<string>` | —       | The middleware name, class, or alias to remove, or an array of them. Required. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Middleware;
+use Mantle\Http\Routing\Attributes\Without_Middleware;
+
+#[Middleware( 'auth' )]
+class Feed_Controller extends Controller {
+	#[Get( '/feed.json' )]
+	#[Without_Middleware( 'auth' )]
+	public function __invoke() {
+		// ...
+	}
+}
+```
+
+### Name_Prefix
+
+`#[Name_Prefix]` targets a controller class and prepends a prefix to the name
+of every named route the controller declares. Routes without a `name` are not
+affected.
+
+| Argument | Type     | Default | Description |
+| -------- | -------- | ------- | ----------- |
+| `prefix` | `string` | —       | The name prefix, such as `'books.'`. Required. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Name_Prefix;
+
+#[Name_Prefix( 'admin.' )]
+class Report_Controller extends Controller {
+	// Named "admin.reports".
+	#[Get( '/reports', name: 'reports' )]
+	public function index() {
+		// ...
+	}
+}
+```
+
+### Rest_Namespace
+
+`#[Rest_Namespace]` targets a controller class and registers its routes with
+the [WordPress REST API](#rest-api-routing) under the given namespace, instead
+of as web routes. The routes are placed in the `rest-api` middleware group and
+the controller's methods receive a `WP_REST_Request`.
+
+| Argument    | Type     | Default | Description |
+| ----------- | -------- | ------- | ----------- |
+| `namespace` | `string` | —       | The REST API namespace, such as `'books/v1'`. Required. |
+
+```php
+use Mantle\Http\Controller;
+use Mantle\Http\Routing\Attributes\Get;
+use Mantle\Http\Routing\Attributes\Rest_Namespace;
+use WP_REST_Request;
+
+#[Rest_Namespace( 'books/v1' )]
+class Book_Api_Controller extends Controller {
+	// Registers GET /wp-json/books/v1/books/(?P<slug>[a-z\-]+).
+	#[Get( '/books/(?P<slug>[a-z\-]+)' )]
+	public function show( WP_REST_Request $request ) {
+		return [ 'slug' => $request['slug'] ];
+	}
+}
 ```
 
 ## Available Router Methods
@@ -644,6 +983,9 @@ class Another_Example_Controller {
 	}
 }
 ```
+
+A controller can also declare its REST API routes with attributes. See
+[`#[Rest_Namespace]`](#rest_namespace).
 
 ### Using Middleware
 
