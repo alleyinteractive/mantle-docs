@@ -24,29 +24,95 @@ namespace App\Models;
 use Mantle\Contracts\Database\Registrable;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
+use Mantle\Support\Registration\Post_Type_Arguments;
 
 class Product extends Post implements Registrable {
-  use Register_Post_Type;
+	use Register_Post_Type;
 
-  /**
-   * Arguments to register the model with.
-   *
-   * @return array
-   */
-  public static function get_registration_args(): array {
-    return [
-      'public'                => true,
-      'rest_base'             => static::get_object_name(),
-      'show_in_rest'          => true,
-      'supports'              => [ 'author', 'title', 'editor', 'revisions', 'thumbnail', 'custom-fields', 'excerpt' ],
-      'taxonomies'            => [ 'category', 'post_tag' ],
-      'labels'                => [
-        // ...
-      ],
-    ];
-  }
+	/**
+	 * Arguments to register the model with.
+	 *
+	 * @return array<mixed>
+	 */
+	public static function get_registration_args(): array {
+		return Post_Type_Arguments::make()
+			->public()
+			->show_in_rest()
+			->rest_base( static::get_object_name() )
+			->default_supports()
+			->taxonomies( [ 'category', 'post_tag' ] )
+			->label(
+				singular: __( 'Product', 'app' ),
+				plural: __( 'Products', 'app' ),
+			)
+			->all();
+	}
 }
 ```
+
+### Registration Arguments
+
+`Mantle\Support\Registration\Post_Type_Arguments` and
+`Mantle\Support\Registration\Taxonomy_Arguments` are fluent builders for the
+arguments passed to `register_post_type()` and `register_taxonomy()`. Each
+argument has a matching method (`public()`, `show_in_rest()`, `has_archive()`,
+`rewrite()`, and so on), and `all()` returns the final array. Any argument
+without a dedicated method can still be set by calling a method of the same
+name, such as `->delete_with_user( true )`.
+
+A few helpers go beyond setting a single argument:
+
+- `label( singular: ..., plural: ... )` generates the full set of labels from a
+  singular and plural name. The plural is inferred from the singular when
+  omitted. Use `labels()` afterward to override individual labels.
+- `default_supports()` adds the common post type features (`title`, `editor`,
+  `author`, `thumbnail`, `excerpt`, `custom-fields`, `comments`, and
+  `revisions`). Pass an array to leave some out:
+  `->default_supports( except: [ 'comments' ] )`.
+- `add_support()` and `remove_support()` add or remove a single feature.
+
+Taxonomy models work the same way with `Taxonomy_Arguments`:
+
+```php
+namespace App\Models;
+
+use Mantle\Contracts\Database\Registrable;
+use Mantle\Database\Model\Registration\Register_Taxonomy;
+use Mantle\Database\Model\Term;
+use Mantle\Support\Registration\Taxonomy_Arguments;
+
+class Product_Category extends Term implements Registrable {
+	use Register_Taxonomy;
+
+	/**
+	 * Object types the taxonomy is registered for.
+	 *
+	 * @var string[]
+	 */
+	protected static $object_types = [ 'product' ];
+
+	/**
+	 * Arguments to register the model with.
+	 *
+	 * @return array<mixed>
+	 */
+	public static function get_registration_args(): array {
+		return Taxonomy_Arguments::make()
+			->hierarchical()
+			->public()
+			->show_in_rest()
+			->show_admin_column()
+			->label(
+				singular: __( 'Product Category', 'app' ),
+				plural: __( 'Product Categories', 'app' ),
+			)
+			->all();
+	}
+}
+```
+
+`get_registration_args()` must still return an array, so returning a plain
+array continues to work if you prefer it.
 
 The model should automatically be registered with Mantle. Models are discovered
 from the `app/models` directory in your application. Mantle will discover your
@@ -59,52 +125,44 @@ bin/mantle model:discover
 
 ### Manual Model Registration
 
-In the event you don't wish to use Mantle's built-in model registration, models
-can be registered by your application's service provider. This is helpful to
-allow manual control over the models that are registered on your site.
-
-First, disable the automatic registration of models. Generate a new service
-provider to manage your models:
-
-    wp mantle make:provider Model_Service_Provider
-
-Add `App\Providers\Model_Service_Provider::class` to your `config/app.php` file:
+In the event you don't wish to use Mantle's built-in model discovery, models
+can be listed in your application's `config/models.php` file instead. Models
+listed under `register` are booted on every request alongside any discovered
+models:
 
 ```php
 return [
-  // Other configuration....
-
-  'providers' =>
-    // Providers that are already in place...
-
-    App\Providers\Model_Service_Provider::class,
-  ],
+	'register' => [
+		App\Models\Product::class,
+	],
 ];
 ```
 
-Then update your `app/providers/class-model-service-provider.php` provider to look like this:
+To take full control over which models are registered, disable model discovery
+with the `disable_discovery` option. When discovery is disabled, Mantle won't
+boot any models for you (including those listed under `register`), so boot them
+from one of your application's service providers:
+
+```php
+return [
+	'disable_discovery' => true,
+];
+```
 
 ```php
 namespace App\Providers;
 
-use Mantle\Support\Service_Provider;
 use App\Models\Product;
+use Mantle\Support\Service_Provider;
 
-class Model_Service_Provider extends Service_Provider {
-  public function boot() {
-    // Boot your models here:
-    Product::boot_if_not_booted();
-  }
-
-  public function on_mantle_model_registration() {
-    return [];
-  }
+class App_Service_Provider extends Service_Provider {
+	public function boot(): void {
+		Product::boot_if_not_booted();
+	}
 }
 ```
 
-Your model should now be automatically registered on each request.
-
-### Register REST API Fields
+## Registering REST API Fields
 
 Models can define REST API fields inside of a model easily. Registration should
 be defined in the model's `boot()` method. To ensure the model's fields are
@@ -137,7 +195,7 @@ class Post extends Base_Post implements Registrable_Fields {
 }
 ```
 
-### Register Meta Fields
+## Registering Meta Fields
 
 Models can define meta values to associate with the model. Similar to
 registering a model's REST API field, registration should be defined in the
@@ -170,18 +228,19 @@ class Product extends Post implements Registrable_Meta {
 
 To allow for simplicity when writing traits that are shared among a set of
 models, traits support a `boot` and `initialize` method to allow for automatic
-registration of the respective trait. The trait name are suffixed with the name
-of the trait lowercased (for example: `boot_{trait_name}`).
+registration of the respective trait. The methods are suffixed with the name
+of the trait lowercased (for example: `boot_{trait_name}`). The `boot` method
+must be static since it is called once for the model class, not for an instance.
 
 ```php
 trait Example_Trait {
-  public function boot_example_trait() {
-    // Called once per request.
-  }
+	public static function boot_example_trait(): void {
+		// Called once per request.
+	}
 
-  public function initialize_example_trait() {
-    // Called on every model instantiation.
-  }
+	public function initialize_example_trait(): void {
+		// Called on every model instantiation.
+	}
 }
 ```
 
