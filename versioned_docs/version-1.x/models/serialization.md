@@ -7,9 +7,9 @@ controlling which attributes remain hidden/visible in your serializations.
 ## Serializing Models
 
 Models implement the `Arrayable` contract and include a convenient `to_array()`
-method to convert a model to an array. This method is recursive, so all
-attributes and all relations (including the relations of relations) will be
-converted to arrays:
+method to convert a model to an array. The array includes the model's
+attributes (passed through any accessors) and any appended attributes. Loaded
+relations are not included in the array:
 
 ```php
 $post = App\Models\Post::first();

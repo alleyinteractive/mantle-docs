@@ -14,7 +14,7 @@ snapshot of the expected output.
 ```php
 use Mantle\Testkit\TestCase;
 
-class Example_Test extends Test_Case {
+class Example_Test extends TestCase {
   public function test_it_can_do_something() {
     // Perform some action that should result in a specific output.
     $output = do_something();
@@ -52,7 +52,7 @@ is not returning an error.
 ```php
 use Mantle\Testkit\TestCase;
 
-class Example_Test extends Test_Case {
+class Example_Test extends TestCase {
   public function test_it_can_do_something() {
     $this->get( '/login' )->assertMatchesSnapshot();
   }

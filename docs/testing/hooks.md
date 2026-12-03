@@ -64,6 +64,7 @@ using `andReturn(mixed $value)` or with some helper functions.
 - `andReturnTruthy()`: Returns `true` if the value is truthy.
 - `andReturnFalse()`: Returns `false.`
 - `andReturnFalsy()`: Returns `false` if the value is falsy.
+- `andReturnBoolean()`: Returns `true` or `false`.
 - `andReturnEmpty()`: Returns `true` if the value is empty.
 - `andReturnNotEmpty()`: Returns `false` if the value is not empty.
 - `andReturnArray()`: Returns an array.
@@ -105,4 +106,20 @@ $this->assertHookApplied( 'the_hook', 2 );
 
 // Assert that 'my_custom_hook' was not applied.
 $this->assertHookNotApplied( 'my_custom_hook' );
+```
+
+### Asserting Hook Callbacks
+
+The `assertHookCallbackCount()` method asserts how many callbacks on a hook call
+a given method on an object of a given class. This is useful to check that a
+class adds each of its hooks exactly once, without needing the object that
+added them. Closures and function callbacks are not counted. An optional
+priority limits the count to that priority.
+
+```php
+// Assert that Example_Feature::register_types() is hooked to 'init' once.
+$this->assertHookCallbackCount( 'init', Example_Feature::class, 'register_types', 1 );
+
+// Assert that it is hooked once at priority 20.
+$this->assertHookCallbackCount( 'init', Example_Feature::class, 'register_types', 1, 20 );
 ```

@@ -184,7 +184,7 @@ create a master layout and extend it:
     <header class="site-header">
         <h1><a href="{{ home_url() }}">{{ get_bloginfo('name') }}</a></h1>
 
-        @include('partials.navigation')
+        @include('partials/navigation')
     </header>
 
     <main class="site-main">
@@ -192,7 +192,7 @@ create a master layout and extend it:
     </main>
 
     <footer class="site-footer">
-        @include('partials.footer')
+        @include('partials/footer')
     </footer>
 
     {{ wp_footer() }}
@@ -203,7 +203,7 @@ create a master layout and extend it:
 ### Extending the Layout
 
 ```php title="views/single.blade.php"
-@extends('layouts.app')
+@extends('layouts/app')
 
 @section('title', $post->post_title . ' - ' . get_bloginfo('name'))
 
@@ -237,7 +237,7 @@ create a master layout and extend it:
         @endif
     </article>
 
-    @include('partials.comments', ['post_id' => $post->ID])
+    @include('partials/comments', ['post_id' => $post->ID])
 @endsection
 ```
 
@@ -274,12 +274,12 @@ Break your templates into smaller, reusable pieces:
 Include it in other templates:
 
 ```php title="views/archive.blade.php"
-@extends('layouts.app')
+@extends('layouts/app')
 
 @section('content')
     <div class="post-grid">
         @foreach($posts as $post)
-            @include('partials.post-card', ['post' => $post])
+            @include('partials/post-card', ['post' => $post])
         @endforeach
     </div>
 
@@ -324,7 +324,10 @@ Mantle provides helpful functions for working with post collections:
 
 ```php title="ExampleController.php"
 public function index() {
-    $posts = Post::published()->take(10)->get();
+    $posts = Post::where( 'post_status', 'publish' )
+        ->orderBy( 'post_date', 'desc' )
+        ->take( 10 )
+        ->get();
 
     return view('post-list', [
         'posts' => $posts
@@ -334,14 +337,14 @@ public function index() {
 
 ```php title="views/post-list.blade.php"
 <div class="post-list">
-    {!! loop($posts, 'partials.post-card') !!}
+    {!! loop($posts, 'partials/post-card') !!}
 </div>
 ```
 
 ### Custom Loops with Template Parts
 
 ```php title="views/homepage.blade.php"
-@extends('layouts.app')
+@extends('layouts/app')
 
 @section('content')
     <section class="featured-posts">
@@ -359,7 +362,7 @@ public function index() {
             <div class="featured-grid">
                 @foreach($featured_posts as $post)
                     @php(setup_postdata($post))
-                    @include('partials.featured-post-card')
+                    @include('partials/featured-post-card')
                 @endforeach
                 @php(wp_reset_postdata())
             </div>
@@ -368,7 +371,7 @@ public function index() {
 
     <section class="recent-posts">
         <h2>Recent Posts</h2>
-        {!! loop(Post::recent()->limit(6)->get(), 'partials.post-card') !!}
+        {!! loop(Post::orderBy('post_date', 'desc')->take(6)->get(), 'partials/post-card') !!}
     </section>
 @endsection
 ```
@@ -400,11 +403,11 @@ Create reusable components for common UI elements:
 Use the component:
 
 ```php
-@component('components.alert', ['type' => 'success', 'title' => 'Success!'])
+@component('components/alert', ['type' => 'success', 'title' => 'Success!'])
     Your post has been published successfully.
 @endcomponent
 
-@component('components.alert', ['type' => 'warning', 'dismissible' => true])
+@component('components/alert', ['type' => 'warning', 'dismissible' => true])
     Please verify your email address.
 @endcomponent
 ``` -->
@@ -506,38 +509,13 @@ views/
 
 ## Integration with WordPress Themes
 
-Blade templates work seamlessly in WordPress themes. You can gradually migrate
-from PHP templates to Blade:
-
-### Theme Template Hierarchy
-
-Blade templates follow WordPress template hierarchy:
-
-```
-themes/your-theme/
-├── index.blade.php          (fallback template)
-├── home.blade.php           (homepage)
-├── single.blade.php         (single posts)
-├── page.blade.php           (static pages)
-├── archive.blade.php        (archives)
-├── search.blade.php         (search results)
-├── 404.blade.php           (not found)
-└── single-{post-type}.blade.php  (custom post types)
-```
-
-### Mixed Template Usage
-
-You can use both PHP and Blade templates in the same theme:
-
-```php
-// WordPress will use single.blade.php if it exists
-// Otherwise it falls back to single.php
-themes/your-theme/
-├── single.blade.php    ← Blade template (preferred)
-├── single.php          ← PHP fallback
-├── page.blade.php      ← Blade template
-└── archive.php         ← PHP template
-```
+Blade templates are rendered through Mantle's view system, such as returning
+`view()` from a route or controller, or calling `view()`, `loop()`, or
+`@include` from another template. WordPress's template hierarchy does not load
+`.blade.php` files on its own, so a theme's `single.php` or `archive.php` will
+still be used for requests that are passed through to WordPress. You can
+gradually migrate by routing requests to Blade views while leaving the rest of
+the theme's PHP templates in place.
 
 ## Conclusion
 

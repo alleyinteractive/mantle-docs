@@ -311,8 +311,8 @@ class Example_Post_Model_Factory extends \Mantle\Database\Factory\Post_Factory {
 	 */
 	public function definition(): array {
 		return [
-			'post_title'   => $this->faker->sentence,
-			'post_content' => $this->faker->paragraph,
+			'post_title'   => $this->faker->sentence(),
+			'post_content' => $this->faker->paragraph(),
 			'post_status'  => 'publish',
 			'post_type'    => 'post',
 		];
@@ -393,7 +393,7 @@ $post_id = Post::factory()
   ->with_meta( [ 'key' => 'value' ] )
   ->create();
 
-$term_id = Category::factory()->tag
+$term_id = Category::factory()
   ->with_meta( [ 'key' => 'value' ] )
   ->create();
 
@@ -444,7 +444,7 @@ $post_id = Post::factory()
   ->with_meta( [ 'key' => 'value' ] )
   ->create();
 
-$term_id = Category::factory()->tag
+$term_id = Category::factory()
   ->with_meta( [ 'key' => 'value' ] )
   ->create();
 
@@ -479,6 +479,25 @@ class ExampleTest extends Testkit {
   </TabItem>
 </Tabs>
 
+
+`with_meta()` also accepts a single key and value, or several maps of meta at
+once. When a key appears in more than one map, a separate meta entry is stored
+for each occurrence:
+
+```php
+use App\Models\Post;
+
+$post_id = Post::factory()->with_meta( 'featured', '1' )->create();
+
+// Stores "featured" once and "line" twice.
+$post_id = Post::factory()
+  ->with_meta(
+    [ 'featured' => '1' ],
+    [ 'line' => 'Line 1' ],
+    [ 'line' => 'Line 2' ],
+  )
+  ->create();
+```
 
 ### Generating Posts with Terms
 
@@ -686,6 +705,21 @@ class ExampleTest extends Testkit {
 }
 ```
 
+### Generating Scheduled Posts
+
+The post factory can create scheduled (`future`) posts with the `scheduled()`
+method. The post is scheduled for one day from now by default, or you can pass a
+date string or `DateTimeInterface` in the future:
+
+```php
+use App\Models\Post;
+use Carbon\Carbon;
+
+$post_id = Post::factory()->scheduled()->create();
+
+$post_id = Post::factory()->scheduled( Carbon::now()->addWeek() )->create();
+```
+
 ### Generating an Ordered Set of Posts
 
 Mantle includes a helper to create an ordered set of posts that are evenly
@@ -716,7 +750,7 @@ class ExampleTest extends Testkit {
   </TabItem>
 </Tabs>
 
-The above post IDs are evenly spaced an hour apart starting from a month ago.
+The above post IDs are evenly spaced an hour apart, ending at the current time.
 The start date and the separation can also be adjusted:
 
 ```php
@@ -859,5 +893,6 @@ class ExampleTest extends Testkit {
 
         return $result;
       }
+    );
   }
 }

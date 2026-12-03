@@ -370,12 +370,16 @@ callback fails, it will wait for a specified delay before retrying.
 use function Mantle\Support\Helpers\retry;
 
 retry(
-  times: 5
-  callback: function() {
+  times: 5,
+  callback: function ( int $attempt ) {
     // Your code that may fail
   },
-  sleep: 100 // milliseconds
+  sleep: 100, // milliseconds
+);
 ```
+
+The callback is passed the current attempt number. An optional `when` callback
+receives the thrown exception and can return `false` to stop retrying early.
 
 ### `stringable`
 

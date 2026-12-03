@@ -43,7 +43,6 @@ Service providers extend the `Mantle\Support\Service_Provider` class and
 include a `register` and `boot` method. The `register` method is used to
 register application services with the application container. The `boot` method
 is used to boot provider, setup any classes, register any WordPress hooks, etc.
-The `boot` method should always call the parent boot method via `parent::boot();`.
 
 A service provider can be generated for you by running the following command:
 
@@ -66,7 +65,7 @@ class Example_Provider extends Service_Provider {
 	/**
 	 * Register the service provider.
 	 */
-	public function register() {
+	public function register(): void {
 		// Register the provider.
 		$this->app->singleton(
 			'binding-to-register',
@@ -79,9 +78,7 @@ class Example_Provider extends Service_Provider {
 	/**
 	 * Boot the service provider.
 	 */
-	public function boot() {
-		parent::boot();
-
+	public function boot(): void {
 		// Boot the provider.
 	}
 }

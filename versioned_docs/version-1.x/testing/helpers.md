@@ -18,7 +18,7 @@ can use the same methods as the [Element Assertions](./requests.mdx#element-asse
 feature to make assertions about the HTML string.
 
 ```php
-use Mantle\Testing\html_string;
+use function Mantle\Testing\html_string;
 
 html_string(
   '
@@ -53,6 +53,24 @@ from a callable. It is a replacement for the core's
 use function Mantle\Support\Helpers\capture;
 
 $output = capture( fn () => the_title() );
+```
+
+## Iterating a Test
+
+The `Mantle\Testing\iterate_test()` helper runs a callback a number of times
+(three by default), passing the iteration number starting at 1. An assertion
+failure is re-thrown with the iteration it failed on in the message. This is
+useful for catching flaky behavior that only shows up on some runs.
+
+```php
+use function Mantle\Testing\iterate_test;
+
+iterate_test(
+	function ( int $iteration ) {
+		$this->get( '/' )->assertOk();
+	},
+	times: 5,
+);
 ```
 
 ## Time Mocking
@@ -96,7 +114,7 @@ class ScheduledEventTest extends TestCase {
 }
 ```
 
-The `travel()` method accepts various date formats, making it flexible for different testing scenarios:
+The `travel()` method accepts any `DateTimeInterface` instance. To travel to a date string, parse it with `Carbon::parse()` first:
 
 ```php
 use Mantle\Support\Carbon;
@@ -106,9 +124,6 @@ $this->travel( Carbon::parse( '2024-01-15 10:00:00' ) );
 
 // Using a DateTime instance
 $this->travel( new \DateTime( '2024-01-15 10:00:00' ) );
-
-// Using a string (parsed by Carbon)
-$this->travel( '2024-01-15 10:00:00' );
 
 // Using relative time with the now() helper
 $this->travel( now()->subDays( 7 ) );
@@ -215,12 +230,14 @@ class AdvancedTimeTest extends TestCase {
 The global `now()` helper automatically respects time mocking, making it perfect for use throughout your application code:
 
 ```php
+use Mantle\Support\Carbon;
+
 use function Mantle\Support\Helpers\now;
 
 class EventTest extends TestCase {
 	public function test_event_timing(): void {
 		// Travel to a specific time
-		$this->travel( '2024-03-15 09:00:00' );
+		$this->travel( Carbon::parse( '2024-03-15 09:00:00' ) );
 
 		// The now() helper returns the mocked time
 		$event = Event::create([

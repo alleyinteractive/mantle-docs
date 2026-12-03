@@ -305,6 +305,14 @@ Jobs will be deleted from the queue after a week once they have either completed
 or failed. This can be configured via the `queue.delete_after` configuration
 value or `QUEUE_DELETE_AFTER` environment variable.
 
+The cleanup runs daily at midnight through the `queue:cleanup` command on the
+[scheduler](./scheduling-tasks.md). The cron expression for it can be changed
+with the `mantle_queue_cleanup_schedule` filter:
+
+```php
+add_filter( 'mantle_queue_cleanup_schedule', fn () => '0 */6 * * *' );
+```
+
 ### Running the Queue Manually
 
 The queue can be processed from the command line with the `queue:run` command.

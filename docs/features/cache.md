@@ -5,9 +5,9 @@ calls to [WordPress's object cache](https://developer.wordpress.org/reference/cl
 
 ## Cache Usage
 
-The cache cache instance can be retrieved using the `Mantle\Facade\Cache`
-facade, or by type-hinting the `Mantle\Contracts\Cache\Factory` contract for
-your class' dependencies. The cache repository does implement PSR-16.
+The cache instance can be retrieved using the `Mantle\Facade\Cache` facade, the
+`cache()` helper, or from the container with `app( 'cache' )`. The cache
+repository (`Mantle\Cache\WordPress_Cache_Repository`) implements PSR-16.
 
 ### Retrieving Data from the Cache
 
@@ -123,13 +123,14 @@ function, it will store values in the cache for the specified duration:
 cache( [ 'key' => 'value' ], $seconds );
 ```
 
-When the cache function is called without any arguments, it returns an instance
-of the `Mantle\Contracts\Cache\Factory` implementation, allowing you to call
-other caching methods:
+When the cache function is called without any arguments, it returns the cache
+repository, allowing you to call other caching methods:
 
 ```php
+use App\Models\Post;
+
 cache()->remember( 'posts', $seconds, function() {
-	return Posts::popular()->get();
+	return Post::orderBy( 'post_date', 'desc' )->take( 10 )->get();
 } );
 ```
 

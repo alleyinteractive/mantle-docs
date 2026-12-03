@@ -206,7 +206,7 @@ Post models support setting both the published and modified dates. The dates are
 expected to be datetime strings.
 
 ```php
-$post->created = '2021-01-01 12:00:00';
+$post->date = '2021-01-01 12:00:00';
 $post->modified = '2021-01-01 12:00:00';
 
 // Save the post.
@@ -508,50 +508,47 @@ A scope provides a way to add a constraint to a model's query easily.
 
 ### Global Scope
 
-Using a global scope, a model can become a subset of a parent model. For example, a
-`User` model can be used to define a user object while an `Admin` model can
-describe an admin user. Underneath they are both user objects but the `Admin`
-model allows for an easier interface to retrieve a subset of data.
+Using a global scope, a model can become a subset of a parent model. For
+example, a `Post` model can be used to define a post object while a
+`Featured_Post` model can describe a featured post. Underneath they are both
+posts but the `Featured_Post` model allows for an easier interface to retrieve a
+subset of data.
 
-In the example below, the `Admin` model extends itself from `User` but includes
-a meta query in all requests to the model (`is_admin = 1`).
+In the example below, the `Featured_Post` model extends itself from `Post` but
+includes a meta query in all requests to the model (`is_featured = 1`).
 
 ```php
-use App\Models\User;
+use App\Models\Post;
 use Mantle\Database\Query\Post_Query_Builder;
 
-class Admin extends User {
-  protected static function boot() {
-    static::add_global_scope(
-      'scope-name',
-      function( Post_Query_Builder $query ) {
-        return $query->whereMeta( 'is_admin', '1' );
-      }
-    )
-  }
+class Featured_Post extends Post {
+	protected static function boot() {
+		static::add_global_scope(
+			'featured',
+			fn ( Post_Query_Builder $query ) => $query->whereMeta( 'is_featured', '1' ),
+		);
+	}
 }
 ```
 
 Global Scopes can also extend from a class to allow for reusability.
 
 ```php
-use App\Models\User;
+use App\Models\Post;
 use Mantle\Contracts\Database\Scope;
 use Mantle\Database\Model\Model;
+use Mantle\Database\Query\Builder;
 
-class Admin extends User {
-
-  protected static function boot() {
-    parent::boot();
-
-    static::add_global_scope( new Test_Scope() );
-  }
+class Featured_Post extends Post {
+	protected static function boot() {
+		static::add_global_scope( new Featured_Scope() );
+	}
 }
 
-class Admin_Scope implements Scope {
-  public function apply( Builder $builder, Model $model ) {
-    return $builder->whereMeta( 'is_admin', '1' );
-  }
+class Featured_Scope implements Scope {
+	public function apply( Builder $builder, Model $model ): Builder {
+		return $builder->whereMeta( 'is_featured', '1' );
+	}
 }
 ```
 

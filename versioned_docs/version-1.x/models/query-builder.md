@@ -733,7 +733,7 @@ loop through and display the current page's results.
 <ul class="post-list">
 	@foreach ( $posts as $post )
 		<li>
-			<a href="{{ $post->url() }}">{{ $post->title() }}</a>
+			<a href="{{ $post->permalink() }}">{{ $post->title }}</a>
 		</li>
 	@endforeach
 </ul>

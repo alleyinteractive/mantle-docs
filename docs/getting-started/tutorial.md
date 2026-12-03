@@ -45,27 +45,10 @@ Scaffold a new `project` post type using [`wp-cli`](https://wp-cli.org/).
 wp mantle make:model Project --model_type=post --registrable
 ```
 
-The console command should have succeeded and told you to include the model in
-your configuration file. Go ahead and open up `config/models.php` inside of your
-Mantle plugin and add `App\Models\project::class` to the array there. It should
-look like this:
-
-```php
-return [
-
-	/*
-	|--------------------------------------------------------------------------
-	| Application Models
-	|--------------------------------------------------------------------------
-	|
-	| This is an array of models that should be registered for the application.
-	| The models can be post types, terms, etc.
-	*/
-	'register' => [
-		App\Models\Project::class
-	],
-];
-```
+The command creates the model in `app/models/class-project.php` and runs model
+discovery for you, so the `project` post type will be registered with WordPress
+automatically. If you add models by hand later, run `wp mantle model:discover`
+to pick them up.
 
 ## Creating a Factory
 
@@ -78,7 +61,7 @@ wp mantle make:factory Project --model_type=post
 ```
 
 That command will create a factory for your project in
-`database/factories/project-factory.php`. Open that file up and modify
+`database/factory/class-project-factory.php`. Open that file up and modify
 the factory's definition for the project post type to include some additional
 meta data.
 
@@ -88,11 +71,8 @@ create "real" data quickly.
 :::
 
 ```php
-// phpcs:disable Squiz.Commenting.FunctionComment.MissingParamComment
+namespace App\Database\Factory;
 
-namespace {{ namespace }};
-
-use Mantle\Support\Str;
 use App\Models\Project;
 
 /**
@@ -115,10 +95,14 @@ class Project_Factory extends \Mantle\Database\Factory\Post_Factory {
 	 */
 	public function definition(): array {
 		return [
-			'post_title'   => $this->faker->sentence,
-			'post_content' => $this->faker->paragraph,
+			'post_title'   => $this->faker->sentence(),
+			'post_content' => $this->faker->paragraph(),
 			'post_status'  => 'publish',
-			'post_type'    => '{{ object_name }}',
+			'post_type'    => 'project',
+			'meta'         => [
+				'project_owner' => $this->faker->name(),
+				'project_email' => $this->faker->email(),
+			],
 		];
 	}
 }
@@ -174,6 +158,9 @@ instance with [implicit model binding](../basics/requests.md#implicit-binding).
 :::
 
 ```php
+use App\Models\Project;
+use Mantle\Facade\Route;
+
 Route::get( '/projects', function() {
 	return response()->view( 'list', [ 'projects' => Project::all() ] );
 } );
@@ -187,7 +174,7 @@ Route::get( '/project/{project}', function( Project $project ) {
 			'owner' => $project->meta->project_owner,
 			'email' => $project->meta->project_email,
 		]
-	)
+	);
 } );
 
 ```
@@ -210,7 +197,7 @@ Additionally create a normal PHP template at
 <ul>
 	<?php foreach ( mantle_get_var( 'projects' ) as $project ) : ?>
 		<li>
-			<a href="<?php echo esc_url( home_url( '/project/' . $project->id ) ); ?>">
+			<a href="<?php echo esc_url( home_url( '/project/' . $project->slug ) ); ?>">
 				<?php echo esc_html( $project->title ); ?>
 			</a>
 		</li>

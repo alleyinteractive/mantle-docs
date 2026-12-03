@@ -60,8 +60,9 @@ name your methods whatever you like.
 ## Usage With Method Names
 
 You can also use the method names to define the hook name and priority. The
-method name should be in the format `action__hook_name` or `filter__hook_name`.
-The priority can be defined by appending `_at_{priority}` to the method name.
+method name should be in the format `action__hook_name`, `filter__hook_name`, or
+`on_hook_name` (which registers an action, the same as `action__`). The priority
+can be defined by appending `_at_{priority}` to the method name.
 For example:
 
 ```php
@@ -99,6 +100,11 @@ class Example_Class {
   // This method is called on 'template_redirect` filter at 20 priority.
   public function filter__template_redirect_at_20( $template ) {
     // Your filter code here.
+  }
+
+  // This method is called on the 'init' action at 10 priority.
+  public function on_init() {
+    // Your action code here.
   }
 }
 ```
@@ -159,7 +165,7 @@ class Example_Class {
 
 If you want to conditionally register hooks based on some logic, you can do so
 by adding a validator attribute to your method. An attribute that implements
-[`Mantle\Types\Validator](../types.md) can be used to determine if the hook
+[`Mantle\Types\Validator`](../types.md) can be used to determine if the hook
 should be registered or not.
 
 ```php
@@ -172,7 +178,7 @@ use Mantle\Types\Validator;
 
 #[\Attribute]
 class Example_Validator implements Validator {
-  public function validate( mixed $value ): bool {
+  public function validate(): bool {
     // Your validation logic here.
     return true; // or false
   }

@@ -13,14 +13,14 @@ Lets look at an example of a feature:
 ```php
 use Alley\WP\Types\Feature;
 
-class My_Custom_Type_Feature extends Feature {
+class My_Custom_Type_Feature implements Feature {
   public function boot(): void {
     // Register custom types here.
   }
 }
 ```
 
-The `My_Custom_Type_Feature` class extends the `Feature` interface, which
+The `My_Custom_Type_Feature` class implements the `Feature` interface, which
 requires the implementation of a `boot()` method. This method is called when
 the feature is initialized.
 
@@ -151,6 +151,24 @@ class Example_Validator implements \Mantle\Types\Validator {
 
 The following validator attributes are available:
 
+#### `Admin`
+
+The `Mantle\Types\Attributes\Admin` validator attribute will only allow the
+feature to be booted if the current request is for the WordPress admin
+(`is_admin()`).
+
+```php
+use Alley\WP\Types\Feature;
+use Mantle\Types\Attributes\Admin;
+
+#[Admin]
+class Admin_Only_Feature implements Feature {
+  public function boot(): void {
+    // This feature will only be booted in the admin.
+  }
+}
+```
+
 #### `CLI`
 
 The `Mantle\Types\Attributes\CLI` validator attribute will only allow the
@@ -162,7 +180,7 @@ use Alley\WP\Types\Feature;
 use Mantle\Types\Attributes\CLI;
 
 #[CLI]
-class CLI_Only_Feature extends Feature {
+class CLI_Only_Feature implements Feature {
   public function boot(): void {
     // This feature will only be booted when running in the CLI.
   }
@@ -182,8 +200,51 @@ use Alley\WP\Types\Feature;
 use Mantle\Types\Attributes\Environment;
 
 #[Environment('production', 'staging')]
-class Production_Staging_Feature extends Feature {
+class Production_Staging_Feature implements Feature {
   public function boot(): void {
     // This feature will only be booted in the 'production' or 'staging' environments.
   }
 }
+```
+
+#### `Request`
+
+The `Mantle\Types\Attributes\Request` validator attribute will only allow the
+feature to be booted if the current request path matches the given path. The
+path supports `*` wildcards. An HTTP method can also be passed as a string or a
+`Mantle\Http_Client\Http_Method` enum to limit the feature to that method.
+
+```php
+use Alley\WP\Types\Feature;
+use Mantle\Types\Attributes\Request;
+
+#[Request( '/api/webhook*', method: 'POST' )]
+class Webhook_Feature implements Feature {
+  public function boot(): void {
+    // This feature will only be booted for POST requests to /api/webhook*.
+  }
+}
+```
+
+## Delayed Feature
+
+The `Mantle\Types\Delayed_Feature` class boots one or more features on a
+specific WordPress hook rather than immediately. It accepts a feature, an array
+of features, or a closure, along with an optional hook priority. Like the
+validator group, features with validator attributes are only booted if they pass
+validation.
+
+```php
+use Mantle\Types\Delayed_Feature;
+
+$feature = new Delayed_Feature(
+  'init',
+  [
+    new Example_Feature(),
+    new Another_Feature(),
+  ],
+  priority: 20,
+);
+
+$feature->boot();
+```

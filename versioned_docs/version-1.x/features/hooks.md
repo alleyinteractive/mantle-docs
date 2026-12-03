@@ -304,12 +304,19 @@ passed. Mantle will properly translate it to a `string`. Type declaring a
 `Collection` will have an array automatically translate to a collection and so
 on. For the edge cases where a method type declares an object and needs manual
 intervention, Mantle will fire a filter that will allow the translation to be
-properly handled:
+properly handled. The filter is passed `null` as its first value, followed by
+the original argument and the callback's `ReflectionParameter`. Returning a
+non-null value will pass it to the callback:
 
 ```php
-add_filter( 'mantle-typehint-resolve:Custom_Class', function ( $param ) {
-	return new Custom_Class( $param );
-} );
+add_filter(
+	'mantle-typehint-resolve:Custom_Class',
+	function ( $value, $argument, ReflectionParameter $parameter ) {
+		return new Custom_Class( $argument );
+	},
+	10,
+	3,
+);
 ```
 
 ## Find a Hook's Usage in the Codebase
@@ -318,10 +325,8 @@ Quickly calculate the usage of a specific WordPress hook throughout your code
 base. Mantle will read all specified files in a specific path to find all uses
 of a specific action/filter along with their respective line number.
 
-On initial scan of the file system, the results can be a bit slow to build a
-cache of all files on the site. By default Mantle will ignore all `test` and
-`vendor/` files. The default search path is the `wp-content/` folder of your
-installation.
+Mantle will skip any `node_modules`, `tests`, and `vendor` directories. The
+default search path is the `wp-content/` folder of your installation.
 
 ```
 wp mantle hook-usage <hook> [--search-path] [--format]

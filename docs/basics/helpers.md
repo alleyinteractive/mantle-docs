@@ -27,6 +27,24 @@ Retrieve a configuration value for the application in a dot-notation.
 config( 'app.value-to.get', 'default value' );
 ```
 
+### `config_mixed()`
+
+Retrieve a configuration value wrapped in a [Mixed Data](../features/support/mixed-data.mdx)
+object for type-safe access.
+
+```php
+config_mixed( 'app.debug' )->boolean();
+```
+
+### `environment()`
+
+Retrieve an environment variable, with an optional default.
+`environment_mixed()` returns the value wrapped in a Mixed Data object.
+
+```php
+environment( 'APP_ENV', 'production' );
+```
+
 ### `base_path()`
 
 Retrieve the base path to the application.
@@ -43,6 +61,26 @@ Helper to build a response for a route (see 'Requests Lifecycle').
 response()->view( 'view/to/load' );
 
 response()->json( [ 1, 2, 3 ] );
+```
+
+### `request()`
+
+Retrieve the current request, or a single input value from it.
+
+```php
+request();
+
+request( 'search', 'default' );
+```
+
+### `redirect()`
+
+Redirect to a URL, or retrieve the redirector to build a redirect.
+
+```php
+return redirect( '/new-location' );
+
+return redirect()->to( '/new-location', 301 );
 ```
 
 ### `view()`
@@ -99,6 +137,38 @@ Abort if the given condition passes or fails a truth test.
 abort_if( $value_to_check, 404 );
 
 abort_unless( $value_to_check, 404 );
+```
+
+### `dispatch()`
+
+Dispatch a job or closure to the [queue](../features/queue.md).
+
+```php
+dispatch( new Example_Job( $post_id ) );
+```
+
+### `report()`
+
+Report an exception to the application's exception handler without halting the
+request.
+
+```php
+try {
+	// ...
+} catch ( Throwable $e ) {
+	report( $e );
+}
+```
+
+### `now()`
+
+Retrieve the current time as a `Mantle\Support\Carbon` instance, optionally in
+a specific timezone.
+
+```php
+now();
+
+now( 'America/New_York' );
 ```
 
 ## Array Helpers

@@ -66,10 +66,17 @@ tests have run, the original copy is restored.
 
 The following globals are preserved between tests:
 
+- `_wp_post_type_features`: Post type features added via `add_post_type_support()`.
 - `wp_meta_keys`: Custom meta keys registered via `register_meta()`.
 - `wp_post_statuses`: Post statuses registered via `register_post_status()`.
 - `wp_post_types`: Post types registered via `register_post_type()`.
+- `wp_rewrite`: The rewrite rules object.
+- `wp_roles`: User roles and capabilities.
+- `wp_sitemaps`: The core sitemaps object.
 - `wp_taxonomies`: Taxonomies registered via `register_taxonomy()`.
+
+The public query variables on the global `$wp` object (such as those added via
+the `query_vars` filter) are also preserved.
 
 If you'd like to disable the global preservation for a specific test case, you
 can use the `Mantle\Testing\Attributes\DisableGlobalPreservation` attribute on

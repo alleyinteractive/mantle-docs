@@ -954,9 +954,6 @@ $http->retry( 3 )->get( 'https://unreliable-api.example.com/data' );
 $http->retry( 5, 1000 )->post( 'https://api.example.com/webhook', [
 	'event' => 'user_signup',
 ] );
-
-// Retry with exponential backoff (delay gets longer each time)
-$http->retry( 3, 500 )->get( 'https://rate-limited-api.example.com/data' );
 ```
 
 #### Exception Handling

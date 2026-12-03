@@ -742,7 +742,7 @@ class Example_Test extends Test_Case {
 
 There may be cases where you want to ignore stray requests for a specific test
 while still preventing them in other tests. You can use the
-`$this->ignore_stray_requests()` method to ignore any stray requests matching a
+`$this->ignore_stray_request()` method to ignore any stray requests matching a
 specific URL pattern.
 
 ```php
@@ -762,4 +762,25 @@ class Example_Test extends Test_Case {
       ->with_body( 'alley!' );
   }
 }
+```
+
+### Asserting Actual Requests
+
+Requests that aren't faked are sent to the remote server (unless stray requests
+are prevented). The `assertActualRequestSent()`, `assertActualRequestNotSent()`,
+and `assertActualRequestCount()` methods assert against only those requests.
+The first two accept a URL (supporting `*` wildcards) or a callback that receives
+the `Mantle\Http_Client\Request` and returns a boolean. Called with no argument,
+they assert that any (or no) actual request was sent.
+
+```php
+use Mantle\Http_Client\Request;
+
+$this->assertActualRequestSent( 'https://alley.com/*' );
+
+$this->assertActualRequestNotSent(
+  fn ( Request $request ) => str_contains( $request->url(), 'example.com' ),
+);
+
+$this->assertActualRequestCount( 1 );
 ```
