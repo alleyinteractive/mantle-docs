@@ -289,6 +289,52 @@ binding key:
 
 All facades exist in the `Mantle\Facade` namespace.
 
+### Writing a Facade
+
+To create your own facade, extend `Mantle\Facade\Facade` and add the
+`#[Facade_Accessor]` attribute to the class. The attribute takes one argument,
+the service container binding the facade resolves. Static calls on the facade
+are forwarded to that instance.
+
+```php
+namespace App\Facades;
+
+use Mantle\Facade\Attributes\Facade_Accessor;
+use Mantle\Facade\Facade;
+
+#[Facade_Accessor( 'analytics' )]
+class Analytics extends Facade {}
+```
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `$accessor` | `string` | The service container binding to resolve, such as `cache` or a class name. |
+
+With `analytics` bound in the container (for example, as a singleton in a
+service provider), `Analytics::track( 'signup' )` calls `track()` on that
+instance.
+
+:::note Upgrading from 1.x
+
+In 1.x, a facade defined its binding by overriding the
+`get_facade_accessor()` method. That method still works in 2.x but is
+deprecated. Replace it with the `#[Facade_Accessor]` attribute:
+
+```diff
++use Mantle\Facade\Attributes\Facade_Accessor;
+ use Mantle\Facade\Facade;
+
+-class Analytics extends Facade {
+-	protected static function get_facade_accessor(): string {
+-		return 'analytics';
+-	}
+-}
++#[Facade_Accessor( 'analytics' )]
++class Analytics extends Facade {}
+```
+
+:::
+
 ## Aliases
 
 Aliases provide a root namespace level way of interfacing with classes in the
