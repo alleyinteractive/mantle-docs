@@ -103,8 +103,8 @@ class Sync_Posts_Command extends Sync_Command {
 }
 ```
 
-Symfony's `#[AsCommand( name:, description:, help: )]` attribute also works on a
-Mantle command.
+Symfony's `#[AsCommand( name:, description: )]` attribute also works on a Mantle
+command.
 
 ### Closure Commands
 
