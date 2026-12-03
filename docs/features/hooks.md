@@ -45,8 +45,25 @@ arguments:
 | Argument | Type | Default | Description |
 | --- | --- | --- | --- |
 | `event` | `string` | Required | The event class name or WordPress hook to listen for. |
-| `listener` | `class-string` | Required | The listener class to invoke when the event fires. |
+| `listener` | `string\|array{0: class-string, 1: string}` | Required | The listener to invoke: a class name, a `Class@method` string, or a `[ Class::class, 'method' ]` pair. |
 | `priority` | `int` | `10` | The hook priority the listener runs at. |
+
+A class name calls the listener's `handle()` method. To call a different
+method, pass a `Class@method` string or a `[ Class::class, 'method' ]` pair:
+
+```php
+use App\Events\Order_Shipped;
+use App\Listeners\Order_Listener;
+use Mantle\Events\Attributes\Listen;
+use Mantle\Framework\Providers\Event_Service_Provider as Service_Provider;
+
+#[Listen( Order_Shipped::class, Order_Listener::class . '@notify_customer' )]
+#[Listen( Order_Shipped::class, Order_Listener::class . '@update_inventory', priority: 20 )]
+class Event_Service_Provider extends Service_Provider {}
+```
+
+`#[Listen]` attributes on a parent provider are inherited, so a base provider
+can register listeners shared by every provider that extends it.
 
 To register several listeners for the same event, repeat the attribute once per
 listener:
@@ -77,17 +94,17 @@ listen for.
 
 ### Manually Registering Events
 
-Event listeners can be registered via the `Event_Service_Provider` or by
-individual service providers. They can also register listeners on a class or
-closure basis:
+Listeners that can't be written in an attribute, such as closures, can be
+registered with `Event::listen()` from the `boot()` method of the
+`Event_Service_Provider` or any other service provider:
 
 ```php
+use Mantle\Facade\Event;
+
 /**
  * Register any other events for your application.
- *
- * @return void
  */
-public function boot() {
+public function boot(): void {
 	Event::listen( 'init', function () {
 		// ...
 	});
@@ -160,9 +177,10 @@ class Order_Listener {
 }
 ```
 
-Listeners can also automatically listen for WordPress events using PHP
-Attributes or naming the function after the action using the `on_{hook}`
-function name:
+Listeners can also automatically listen for WordPress events using the
+`#[Action]` attribute or by naming the method after the action using the
+`on_{hook}` method name. A method can carry more than one `#[Action]` attribute
+to listen for several hooks:
 
 ```php
 use Mantle\Support\Attributes\Action;
@@ -182,6 +200,15 @@ class Customer_Listener {
 	 */
 	#[Action('attribute-based', 20)]
 	public function handle_special_action_callback_20( $event ) {
+		// ...
+	}
+
+	/**
+	 * Handle the callback to both the 'save_post' and 'delete_post' actions.
+	 */
+	#[Action('save_post')]
+	#[Action('delete_post')]
+	public function flush_customer_cache( int $post_id ) {
 		// ...
 	}
 
