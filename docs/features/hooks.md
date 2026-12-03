@@ -20,29 +20,72 @@ have the most flexibility possible when managing events in your application.
 ## Registering Events & Listeners
 
 The `App\Providers\Event_Service_Provider` included with Mantle provides a
-convenient place to register all your application's event listeners. The
-`listen` property contains an array of all events (keys) and their listeners
-(values). Here's an example for an `Order_Shipped` event:
+convenient place to register all your application's event listeners. Add a
+`#[Listen]` attribute to the provider class for each event and listener pair.
+The attribute is repeatable, so a provider can carry as many as it needs. Here's
+an example for an `Order_Shipped` event:
+
+```php
+namespace App\Providers;
+
+use App\Events\Order_Shipped;
+use App\Listeners\Modify_Orders_Page;
+use App\Listeners\Send_Ship_Notification;
+use Mantle\Events\Attributes\Listen;
+use Mantle\Framework\Providers\Event_Service_Provider as Service_Provider;
+
+#[Listen( Order_Shipped::class, Send_Ship_Notification::class )]
+#[Listen( 'pre_get_posts', Modify_Orders_Page::class, priority: 20 )]
+class Event_Service_Provider extends Service_Provider {}
+```
+
+The `#[Listen]` attribute accepts the following arguments:
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `event` | `string` | The event class name or WordPress hook to listen for. |
+| `listener` | `string` | The listener class to invoke when the event fires. |
+| `priority` | `int` | The hook priority the listener runs at. Defaults to `10`. |
+
+To register several listeners for the same event, repeat the attribute once per
+listener:
 
 ```php
 use App\Events\Order_Shipped;
 use App\Listeners\Send_Ship_Notification;
-use App\Listeners\Modify_Orders_Page;
+use App\Listeners\Update_Inventory;
+use Mantle\Events\Attributes\Listen;
+use Mantle\Framework\Providers\Event_Service_Provider as Service_Provider;
 
-/**
- * The event listener mappings for the application.
- *
- * @var array
- */
-protected $listen = [
-	Order_Shipped::class => [
-		Send_Ship_Notification::class,
-	],
-	'pre_get_posts' => [
-		Modify_Orders_Page::class,
-	],
-];
+#[Listen( Order_Shipped::class, Send_Ship_Notification::class )]
+#[Listen( Order_Shipped::class, Update_Inventory::class )]
+class Event_Service_Provider extends Service_Provider {}
 ```
+
+:::note Upgrading from 1.x
+
+In Mantle 1.x, listeners were registered with the `$listen` property on the
+`Event_Service_Provider`. The property still works in 2.x but is deprecated.
+Move each entry to a `#[Listen]` attribute:
+
+```diff
++use Mantle\Events\Attributes\Listen;
++
++#[Listen( Order_Shipped::class, Send_Ship_Notification::class )]
++#[Listen( 'pre_get_posts', Modify_Orders_Page::class, priority: 20 )]
+ class Event_Service_Provider extends Service_Provider {
+-	protected $listen = [
+-		Order_Shipped::class => [
+-			Send_Ship_Notification::class,
+-		],
+-		'pre_get_posts' => [
+-			[ Modify_Orders_Page::class, 20 ],
+-		],
+-	];
+ }
+```
+
+:::
 
 ### Generating Listeners
 
