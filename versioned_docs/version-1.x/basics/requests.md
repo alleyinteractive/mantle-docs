@@ -104,7 +104,7 @@ Route::get( '/example-route', Invokable_Controller::class );
 Invokable controllers are also generate-able through the CLI.
 
 ```bash
-wp mantle make:controller --invokable
+wp mantle make:controller Invokable_Controller --invokable
 ```
 
 ## Available Router Methods
@@ -378,31 +378,33 @@ Mantle will automatically resolve models that are type-hinted for the route's
 method. For example:
 
 ```php
-Route::get( 'users/{user}', function ( App\User $user ) {
-	return $user->title;
+use App\Models\Post;
+
+Route::get( 'posts/{post}', function ( Post $post ) {
+	return $post->title;
 } );
 ```
 
-Since the `$user` variable is type-hinted as `App\User` model and the variable
-name matches the `{user}` segment, Mantle will automatically inject the model
-instance that has an ID matching the corresponding value from the request URI.
-If a matching model instance is not found in the database, a 404 HTTP response
-will automatically be generated.
+Since the `$post` variable is type-hinted as the `App\Models\Post` model and
+the variable name matches the `{post}` segment, Mantle will automatically inject
+the model instance that has a slug matching the corresponding value from the
+request URI. If a matching model instance is not found in the database, a 404
+HTTP response will automatically be generated. Post models will also return a 404
+for posts that aren't publicly viewable (such as drafts) unless the current user
+can read them.
 
 #### Customizing The Default Key Name
 
-If you would like model binding to use a default database column other than id
-when retrieving a given model class, you may override the `get_route_key_name`
-method on the model:
+If you would like model binding to use a field other than the slug when
+retrieving a given model class, you may override the `get_route_key_name` method
+on the model:
 
 ```php
 /**
  * Get the route key for the model.
- *
- * @return string
  */
 public function get_route_key_name(): string {
-	return 'slug';
+	return 'id';
 }
 ```
 

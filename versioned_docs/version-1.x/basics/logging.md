@@ -54,7 +54,7 @@ return [
 | `slack` | Sends messages to a Slack webhook `url`. |
 | `new_relic` | Sends messages to New Relic. |
 | `ai_logger` | Sends messages to the [Alley Logger](https://github.com/alleyinteractive/logger/) plugin. |
-| `custom` | Uses a custom Monolog handler class set in `handler`. Arguments for the class can be passed in `handler_with`. |
+| `monolog` | Uses a custom Monolog handler class (or handler instance) set in `handler`. Arguments for the class can be passed in `handler_with`. `custom` is accepted as a legacy name for this driver. |
 
 ### Log Levels
 

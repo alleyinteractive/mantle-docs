@@ -295,7 +295,7 @@ When inside of a partial, you can prefix your path slug with `_` to load a
 sub-partial, appending everything after the `_` to the current partial's file
 name (with a dash separating them).
 
-```php title="template-parts/homepage/slideshow.php"
+```php title="template-parts/homepage/slideshow.blade.php"
 <div class="slideshow">
   @foreach ( $slides as $slide )
     @include( '_slide', [ 'text' => $slide->text ] )
@@ -309,16 +309,16 @@ echo mantle_get_var( 'text', "Slide data!" );
 
 ## View Caching
 
-Views can be cached using the `cache()` method. This will cache the view output
+Views can be cached by calling the `cache()` method on a view. This will cache the view output
 for a specified duration. The cache will be stored in the WordPress object
 cache, allowing it to be shared across requests.
 
 ```php
-echo cache( 'template-parts/view', [ 'foo' => 'bar' ] )->cache(); // Cache for default of 15 minutes.
-echo cache( 'template-parts/view', [ 'foo' => 'bar' ] )->cache( HOUR_IN_SECONDS ); // Cache for a custom TTL.
+echo view( 'template-parts/view', [ 'foo' => 'bar' ] )->cache(); // Cache for default of 15 minutes.
+echo view( 'template-parts/view', [ 'foo' => 'bar' ] )->cache( HOUR_IN_SECONDS ); // Cache for a custom TTL.
 
 // You can also specify a cache key:
-echo cache( 'template-parts/view', [ 'foo' => 'bar' ] )->cache(
+echo view( 'template-parts/view', [ 'foo' => 'bar' ] )->cache(
   ttl: HOUR_IN_SECONDS,
   key: 'my-custom-cache-key'
 );
