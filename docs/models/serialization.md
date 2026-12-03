@@ -28,44 +28,35 @@ return $posts->to_array();
 ## Hiding Attributes from Serialization
 
 Sometimes you may need to hide attributes from serialization to prevent public
-display. Model attributes can be hidden from serialization using the `$hidden`
-property on your model, or using the `set_hidden()` or `make_hidden_if()`
-methods on the model.
+display. Model attributes can be hidden from serialization by adding the
+`#[Hidden]` attribute to your model, or by using the `set_hidden()` or
+`make_hidden_if()` methods on the model. `#[Hidden]` takes any number of
+attribute names:
 
 ```php
 namespace App\Models;
 
+use Mantle\Database\Model\Attributes\Hidden;
 use Mantle\Database\Model\Post;
 
-class Product extends Post {
-	/**
-	 * The attributes that should be hidden for arrays.
-	 *
-	 * @var array
-	 */
-	protected $hidden = [ 'post_title' ];
-}
+#[Hidden( 'post_title' )]
+class Product extends Post {}
 ```
 
-Alternatively, you may use the `visible` property to define an allow list of
+Alternatively, you may use the `#[Visible]` attribute to define an allow list of
 attributes that should be included in your model's array and JSON
-representation. In addition to the `$visible` property, you can also use
-`set_visible()` or `make_visible_if()` methods on the model, too. Once an
-attribute is set visible, all other attributes will be hidden:
+representation. In addition to `#[Visible]`, you can also use the
+`set_visible()` or `make_visible_if()` methods on the model. Once an attribute
+is set visible, all other attributes will be hidden:
 
 ```php
 namespace App\Models;
 
+use Mantle\Database\Model\Attributes\Visible;
 use Mantle\Database\Model\Post;
 
-class Product extends Post {
-	/**
-	 * The attributes that should be visible for arrays.
-	 *
-	 * @var array
-	 */
-	protected $visible = [ 'post_title', 'post_content ];
-}
+#[Visible( 'post_title', 'post_content' )]
+class Product extends Post {}
 ```
 
 ### Temporarily Setting Attribute Visibility
@@ -82,15 +73,15 @@ $post->make_hidden( 'title' )->to_array():
 
 When converting to an array or JSON, you may need to append attributes that do
 not have a corresponding column in your database. This can be accomplished by
-defining a custom accessor for the value and including it in the `appends`
-property on your model:
+defining a custom accessor for the value and adding the `#[Appends]` attribute
+to your model. `#[Appends]` takes any number of attribute names:
 
 ```php
+use Mantle\Database\Model\Attributes\Appends;
 use Mantle\Database\Model\Post;
 
+#[Appends( 'avatar' )]
 class Author extends Post {
-	protected $appends = [ 'avatar' ];
-
 	public function get_avatar_attribute(): string {
 		return "https://example.org/{$this->id}.jpg";
 	}
@@ -104,3 +95,26 @@ response. An attribute can also be appended at run-time:
 $author->append( 'avatar' )->to_array();
 $author->set_appends( 'avatar' )->to_array();
 ```
+
+## Upgrading from 1.x
+
+In 1.x, serialization was configured with the `$hidden`, `$visible`, and
+`$appends` properties. They still work in 2.x but are deprecated. Replace them
+with the attributes:
+
+```php
+// 1.x
+class Author extends Post {
+	protected $hidden = [ 'post_password' ];
+
+	protected $appends = [ 'avatar' ];
+}
+
+// 2.x
+#[Hidden( 'post_password' )]
+#[Appends( 'avatar' )]
+class Author extends Post {}
+```
+
+See [Upgrading from 1.x](./index.md#upgrading-from-1x) for the other model
+attributes.

@@ -57,19 +57,14 @@ Models live in the `app/models` folder under the `App\Models` namespace.
 
 namespace App\Models;
 
+use Mantle\Database\Model\Attributes\Object_Name;
 use Mantle\Database\Model\Post;
 
 /**
  * Example_Model Model.
  */
-class Example_Model extends Post {
-  /**
-   * Post Type
-   *
-   * @var string
-   */
-  public static $object_name = 'example-model';
-}
+#[Object_Name( 'example-model' )]
+class Example_Model extends Post {}
 ```
 
 ### Example Term Model
@@ -83,36 +78,96 @@ class Example_Model extends Post {
 
 namespace App\Models;
 
+use Mantle\Database\Model\Attributes\Object_Name;
 use Mantle\Database\Model\Term;
 
 /**
  * Example_Model Model.
  */
-class Example_Model extends Term {
-  /**
-   * Term Type
-   *
-   * @var string
-   */
-  public static $object_name = 'example-model';
-}
+#[Object_Name( 'example-model' )]
+class Example_Model extends Term {}
 ```
+
+The `#[Object_Name]` attribute sets the post type or taxonomy the model
+represents. It takes one argument, the object name. When a model has no
+`#[Object_Name]`, the name is inferred from the class name in snake case, so
+`Example_Model` maps to `example_model`.
 
 ### Primary Key
 
-Models use `id` as their primary key. To use a different attribute, override
-the static `$primary_key` property:
+Models use `id` as their primary key. To use a different attribute, add the
+`#[Primary_Key]` attribute with the name of the attribute:
 
 ```php
-protected static string $primary_key = 'example_id';
+use Mantle\Database\Model\Attributes\Primary_Key;
+use Mantle\Database\Model\Post;
+
+#[Primary_Key( 'example_id' )]
+class Example_Model extends Post {}
 ```
 
-:::warning
-Before Mantle 1.8, `$primary_key` was an instance property. A model that still
-declares `protected $primary_key` will cause a fatal error ("Cannot redeclare
-static ... as non static") on Mantle 1.8 and later. Change the declaration to
-`protected static string $primary_key`.
-:::
+### Query Builder
+
+Each model type uses a matching query builder: `Post_Query_Builder` for posts,
+`Term_Query_Builder` for terms, and so on. To query a model through a builder of
+your own, add the `#[Query_Builder]` attribute with the builder's class name.
+The builder should extend the one the model would otherwise use:
+
+```php
+use App\Database\Product_Query_Builder;
+use Mantle\Database\Model\Attributes\Query_Builder;
+use Mantle\Database\Model\Post;
+
+#[Query_Builder( Product_Query_Builder::class )]
+class Product extends Post {}
+```
+
+### Attribute Casting
+
+The `#[Casts]` attribute converts attributes to a type when you read them from
+the model, and back to a storable value when you set them. It takes an array of attribute names and the type to cast each one
+to:
+
+```php
+use App\Enums\Product_Status;
+use Mantle\Database\Model\Attributes\Casts;
+use Mantle\Database\Model\Post;
+
+#[Casts( [
+	'menu_order' => 'int',
+	'status'     => Product_Status::class,
+] )]
+class Product extends Post {}
+```
+
+The supported types are `array`, `bool`, `boolean`, `double`, `float`, `int`,
+`integer`, `json`, `object`, `real`, `string`, and `timestamp`. A backed enum
+class name casts the stored value to a case of that enum.
+
+### Guarded Attributes
+
+The `#[Guarded]` attribute lists attributes that can't be set on the model.
+Setting one throws a `Mantle\Database\Model\Model_Exception`. It takes any
+number of attribute names:
+
+```php
+use Mantle\Database\Model\Attributes\Guarded;
+use Mantle\Database\Model\Post;
+
+#[Guarded( 'post_author', 'post_status' )]
+class Product extends Post {}
+```
+
+To allow every attribute to be set, add `#[Unguarded]` instead. It takes no
+arguments:
+
+```php
+use Mantle\Database\Model\Attributes\Unguarded;
+use Mantle\Database\Model\Post;
+
+#[Unguarded]
+class Product extends Post {}
+```
 
 ## Creating a Dynamic Model
 
@@ -174,6 +229,27 @@ Alias | Field
 Alias | Field
 ----- | -----
 `id` | `term_id`
+
+#### Custom Aliases
+
+Add your own aliases with the `#[Alias]` attribute. It takes the alias and the
+field it points to, and can be repeated for each alias:
+
+```php
+use Mantle\Database\Model\Attributes\Alias;
+use Mantle\Database\Model\Post;
+
+#[Alias( 'summary', 'post_excerpt' )]
+#[Alias( 'published', 'post_date' )]
+class Product extends Post {}
+```
+
+```php
+$product->summary = 'A short summary.';
+
+// is the same as...
+$product->post_excerpt = 'A short summary.';
+```
 
 ### Saving/Updating Models
 
@@ -606,3 +682,56 @@ $query = Post::where( 'post_status', 'publish' );
 ```
 
 For more information on querying models, see [Querying Models](./query-builder.md).
+## Upgrading from 1.x
+
+In Mantle 1.x, models were configured with class properties and overridable
+methods. In 2.x they are configured with attributes from the
+`Mantle\Database\Model\Attributes` namespace. The old properties and methods
+still work in 2.x but are deprecated: when a model sets both, the attribute
+wins and a deprecation notice is triggered.
+
+1.x | 2.x
+--- | ---
+`public static $object_name = 'product';` | `#[Object_Name( 'product' )]`
+`protected static string $primary_key = 'product_id';` | `#[Primary_Key( 'product_id' )]`
+`get_table_name()` | [`#[Table( 'products' )]`](./database-table-models.md)
+`get_query_builder_class()` | `#[Query_Builder( Product_Query_Builder::class )]`
+`protected array $casts = [ ... ];` | `#[Casts( [ ... ] )]`
+`protected $guarded_attributes = [ ... ];` | `#[Guarded( ... )]`
+`protected $guarded = false;` | `#[Unguarded]`
+`protected static $aliases = [ ... ];` | `#[Alias( 'alias', 'field' )]`, once per alias
+`protected $hidden = [ ... ];` | [`#[Hidden( ... )]`](./serialization.md#hiding-attributes-from-serialization)
+`protected $visible = [ ... ];` | [`#[Visible( ... )]`](./serialization.md#hiding-attributes-from-serialization)
+`protected $appends = [ ... ];` | [`#[Appends( ... )]`](./serialization.md#appending-values-to-serialization)
+`protected $with = [ ... ];` | [`#[With( ... )]`](./model-relationships.md#eager-loading-relationships)
+Static arguments in `get_registration_args()` | [`#[Post_Type( ... )]` or `#[Taxonomy( ... )]`](./model-registration.md)
+`protected static $object_types = [ ... ];` | [`#[Taxonomy( object_types: [ ... ] )]`](./model-registration.md)
+`get_route()` and `get_archive_route()` | [`#[Model_Route( ... )]`](./model-registration.md#model-routing)
+
+For example, a 1.x model like this:
+
+```php
+use Mantle\Database\Model\Post;
+
+class Product extends Post {
+	public static $object_name = 'product';
+
+	protected static string $primary_key = 'product_id';
+
+	protected $hidden = [ 'post_password' ];
+}
+```
+
+becomes:
+
+```php
+use Mantle\Database\Model\Attributes\Hidden;
+use Mantle\Database\Model\Attributes\Object_Name;
+use Mantle\Database\Model\Attributes\Primary_Key;
+use Mantle\Database\Model\Post;
+
+#[Object_Name( 'product' )]
+#[Primary_Key( 'product_id' )]
+#[Hidden( 'post_password' )]
+class Product extends Post {}
+```
