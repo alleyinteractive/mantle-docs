@@ -286,24 +286,23 @@ Once a factory is generated, you can modify the `definition()` method of the
 factory to define the data that should be generated. The `definition()` method
 should return an array of data that will be used to create the model.
 
+The `#[Factory_For]` attribute on the factory class sets the model the factory
+creates. It accepts one argument: the model's class name.
+
 ```php
 namespace App\Database\Factory;
 
 use App\Models\Example_Post_Model;
+use Mantle\Database\Attributes\Factory_For;
+use Mantle\Database\Factory\Post_Factory;
 
 /**
  * Example Post Model Factory
  *
- * @extends \Mantle\Database\Factory\Post_Factory<\App\Models\Example_Post_Model>
+ * @extends Post_Factory<Example_Post_Model>
  */
-class Example_Post_Model_Factory extends \Mantle\Database\Factory\Post_Factory {
-  /**
-	 * Model to use when creating objects.
-	 *
-	 * @var class-string
-	 */
-	protected string $model = Example_Post_Model::class;
-
+#[Factory_For( Example_Post_Model::class )]
+class Example_Post_Model_Factory extends Post_Factory {
 	/**
 	 * Define the model's default state.
 	 *
@@ -318,6 +317,62 @@ class Example_Post_Model_Factory extends \Mantle\Database\Factory\Post_Factory {
 		];
 	}
 }
+```
+
+### Pointing a Model at a Factory
+
+A model's `factory()` method looks for a factory named after the model in the
+`App\Database\Factory` namespace (`App\Models\Product` uses
+`App\Database\Factory\Product_Factory`), and falls back to the core factory for
+its model type when there isn't one. To use a factory that doesn't follow that
+naming convention, add the `#[Use_Factory]` attribute to the model. It accepts
+one argument: the factory's class name.
+
+```php
+namespace App\Models;
+
+use App\Database\Factory\Featured_Product_Factory;
+use Mantle\Database\Attributes\Use_Factory;
+use Mantle\Database\Model\Post;
+
+#[Use_Factory( Featured_Product_Factory::class )]
+class Product extends Post {
+	/**
+	 * Post type for the model.
+	 *
+	 * @var string
+	 */
+	public static $object_name = 'product';
+}
+```
+
+`Product::factory()` now returns a `Featured_Product_Factory` instance.
+
+### Upgrading from 1.x
+
+In 1.x, a factory set its model with the `$model` property and a model chose
+its factory by overriding the `new_factory()` method. Both still work in 2.x but
+are deprecated in favor of the `#[Factory_For]` and `#[Use_Factory]`
+attributes:
+
+```diff
++use Mantle\Database\Attributes\Factory_For;
++
++#[Factory_For( Example_Post_Model::class )]
+ class Example_Post_Model_Factory extends Post_Factory {
+-	protected string $model = Example_Post_Model::class;
+ }
+```
+
+```diff
++use Mantle\Database\Attributes\Use_Factory;
++
++#[Use_Factory( Featured_Product_Factory::class )]
+ class Product extends Post {
+-	protected static function new_factory(): Factory|string|null {
+-		return Featured_Product_Factory::class;
+-	}
+ }
 ```
 
 ### Generating Blocks in Factories
