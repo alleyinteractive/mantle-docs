@@ -39,13 +39,14 @@ use Mantle\Framework\Providers\Event_Service_Provider as Service_Provider;
 class Event_Service_Provider extends Service_Provider {}
 ```
 
-The `#[Listen]` attribute accepts the following arguments:
+`#[Listen]` targets classes and is repeatable. It accepts the following
+arguments:
 
-| Argument | Type | Description |
-| --- | --- | --- |
-| `event` | `string` | The event class name or WordPress hook to listen for. |
-| `listener` | `string` | The listener class to invoke when the event fires. |
-| `priority` | `int` | The hook priority the listener runs at. Defaults to `10`. |
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `event` | `string` | Required | The event class name or WordPress hook to listen for. |
+| `listener` | `class-string` | Required | The listener class to invoke when the event fires. |
+| `priority` | `int` | `10` | The hook priority the listener runs at. |
 
 To register several listeners for the same event, repeat the attribute once per
 listener:
@@ -61,31 +62,6 @@ use Mantle\Framework\Providers\Event_Service_Provider as Service_Provider;
 #[Listen( Order_Shipped::class, Update_Inventory::class )]
 class Event_Service_Provider extends Service_Provider {}
 ```
-
-:::note Upgrading from 1.x
-
-In Mantle 1.x, listeners were registered with the `$listen` property on the
-`Event_Service_Provider`. The property still works in 2.x but is deprecated.
-Move each entry to a `#[Listen]` attribute:
-
-```diff
-+use Mantle\Events\Attributes\Listen;
-+
-+#[Listen( Order_Shipped::class, Send_Ship_Notification::class )]
-+#[Listen( 'pre_get_posts', Modify_Orders_Page::class, priority: 20 )]
- class Event_Service_Provider extends Service_Provider {
--	protected $listen = [
--		Order_Shipped::class => [
--			Send_Ship_Notification::class,
--		],
--		'pre_get_posts' => [
--			[ Modify_Orders_Page::class, 20 ],
--		],
--	];
- }
-```
-
-:::
 
 ### Generating Listeners
 
