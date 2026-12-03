@@ -246,25 +246,28 @@ class Sync_Post implements Job, Can_Queue {
 
 ### Retrying Failed Jobs
 
-A job is attempted once by default. To retry a job when it fails, set the
-`$tries` property to the maximum number of times the job may be attempted. The
-`$retry_backoff` property sets the number of seconds to wait before each retry:
+A job is attempted once by default. To retry a job when it fails, add the
+`#[Tries]` attribute to the job class with the maximum number of times the job
+may be attempted. The `#[Retry_Backoff]` attribute sets the number of seconds to
+wait before each retry:
 
 ```php
+use Mantle\Contracts\Queue\Can_Queue;
+use Mantle\Contracts\Queue\Job;
+use Mantle\Queue\Attributes\Retry_Backoff;
+use Mantle\Queue\Attributes\Tries;
+use Mantle\Queue\Dispatchable;
+use Mantle\Queue\Queueable;
+
+#[Tries( 3 )]
+#[Retry_Backoff( 60 )]
 class Sync_Post implements Job, Can_Queue {
 	use Queueable, Dispatchable;
-
-	/**
-	 * The number of times the job may be attempted.
-	 */
-	public int $tries = 3;
-
-	/**
-	 * Seconds to wait before retrying the job.
-	 */
-	public int $retry_backoff = 60;
 }
 ```
+
+Queue attributes are inherited, so a base job class can set defaults that its
+child classes override by declaring the attribute again.
 
 An attempt is counted when a worker starts the job, not when it finishes. A job
 that crashes its worker (a fatal error or a timeout that kills the PHP process)
@@ -279,11 +282,16 @@ Retrying a job from the admin resets its attempts.
 
 While a job is running it is locked to prevent it from being run more than once.
 The lock is held for 10 minutes by default. Jobs that take longer can increase
-the lock by setting the `$timeout` property to the number of seconds the job may
-run for:
+the lock by adding the `#[Timeout]` attribute with the number of seconds the job
+may run for:
 
 ```php
-public int $timeout = 1800;
+use Mantle\Queue\Attributes\Timeout;
+
+#[Timeout( 1800 )]
+class Import_Feed implements Job, Can_Queue {
+	use Queueable, Dispatchable;
+}
 ```
 
 If a worker is killed while a job is running, the job stays locked until its
@@ -449,9 +457,14 @@ writes out of `wp_posts` and lets jobs be claimed atomically.
   (`Job`, `Database_Job`, `Database_Job_Record`, and `Status`) instead. The
   provider is still registered under the `wordpress` name, so
   `QUEUE_CONNECTION` does not need to change.
-- The `$retry` job property was replaced by [`$tries`](#retrying-failed-jobs).
-  A job that set `$retry = true` should set `$tries` to the number of attempts
-  it may make.
+- Jobs are configured with attributes instead of properties. The `$retry`,
+  `$tries`, `$retry_backoff`, and `$timeout` properties are no longer read, so a
+  job that still sets them runs with the defaults (one attempt, no backoff, and
+  a 10 minute timeout). Replace them with the
+  [`#[Tries]` and `#[Retry_Backoff]`](#retrying-failed-jobs) and
+  [`#[Timeout]`](#job-timeout) attributes from `Mantle\Queue\Attributes`. A
+  job that set `$retry = true` should add `#[Tries]` with the number of
+  attempts it may make.
 - Custom providers implementing `Mantle\Contracts\Queue\Provider` must accept
   an optional `?string $queue` argument in `push()`, rename `pending_count()`
   to `pending_size()`, and add a `size()` method.
