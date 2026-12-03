@@ -33,12 +33,13 @@ class Prune_Drafts_Command extends Command {
 }
 ```
 
-The attribute accepts the following arguments:
+The attribute targets classes and can be applied to any class that extends
+`Mantle\Console\Command`. It accepts the following arguments:
 
-Argument | Description
-------------- | -------------
-`cron` | The cron expression the command runs on, such as `'*/5 * * * *'` for every five minutes. Required.
-`timezone` | The timezone the cron expression is evaluated in, such as `'America/New_York'`. Defaults to the application's timezone.
+Argument | Type | Default | Description
+------------- | ------------- | ------------- | -------------
+`cron` | `string` | Required | The cron expression the command runs on, such as `'*/5 * * * *'` for every five minutes.
+`timezone` | `?string` | `null` | The timezone the cron expression is evaluated in, such as `'America/New_York'`. `null` uses the application's timezone.
 
 ```php
 use Mantle\Scheduling\Attributes\Schedule;
@@ -274,31 +275,6 @@ Schedule::command( Example_Command::class )
   ->daily()
   ->ping_on_success( $success_url )
   ->pingOnFailure( $failure_url );
-```
-
-## Upgrading from 1.x
-
-Scheduling a command class from `routes/console.php` still works in 2.x, but a
-command that always runs on the same schedule can now declare it on the class
-with the [`Schedule` attribute](#scheduling-commands-with-an-attribute):
-
-```php title="Before"
-// routes/console.php
-use Mantle\Facade\Schedule;
-
-Schedule::command( \App\Console\Prune_Drafts_Command::class )->hourly();
-```
-
-```php title="After"
-namespace App\Console;
-
-use Mantle\Console\Command;
-use Mantle\Scheduling\Attributes\Schedule;
-
-#[Schedule( '0 * * * *' )]
-class Prune_Drafts_Command extends Command {
-	// ...
-}
 ```
 
 ## Future Plans
