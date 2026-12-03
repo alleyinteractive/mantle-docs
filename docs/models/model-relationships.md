@@ -292,13 +292,13 @@ perform "N + 1" queries on the page.
 
 Eager Loading is by default an opt-in feature of Mantle models for performance.
 A model can eager load relationships on every query by adding the `#[With]`
-attribute. It takes any number of relationship names:
+attribute. It takes an array of relationship names:
 
 ```php
-use Mantle\Database\Model\Attributes\With;
+use Mantle\Database\Attributes\With;
 use Mantle\Database\Model\Post;
 
-#[With( 'sponsor' )]
+#[With( [ 'sponsor' ] )]
 class Blog_Post extends Post {}
 ```
 

@@ -21,7 +21,7 @@ WordPress table prefix; Mantle prepends `$wpdb->prefix` for you.
 ```php
 namespace App\Models;
 
-use Mantle\Database\Model\Attributes\Table;
+use Mantle\Database\Attributes\Table;
 use Mantle\Database\Model\Database_Table_Model;
 
 /**
@@ -73,8 +73,8 @@ your table uses a different column, add the `#[Primary_Key]` attribute with the
 column name:
 
 ```php
-use Mantle\Database\Model\Attributes\Primary_Key;
-use Mantle\Database\Model\Attributes\Table;
+use Mantle\Database\Attributes\Primary_Key;
+use Mantle\Database\Attributes\Table;
 use Mantle\Database\Model\Database_Table_Model;
 
 #[Table( 'subscribers' )]

@@ -57,7 +57,7 @@ Models live in the `app/models` folder under the `App\Models` namespace.
 
 namespace App\Models;
 
-use Mantle\Database\Model\Attributes\Object_Name;
+use Mantle\Database\Attributes\Object_Name;
 use Mantle\Database\Model\Post;
 
 /**
@@ -78,7 +78,7 @@ class Example_Model extends Post {}
 
 namespace App\Models;
 
-use Mantle\Database\Model\Attributes\Object_Name;
+use Mantle\Database\Attributes\Object_Name;
 use Mantle\Database\Model\Term;
 
 /**
@@ -99,7 +99,7 @@ Models use `id` as their primary key. To use a different attribute, add the
 `#[Primary_Key]` attribute with the name of the attribute:
 
 ```php
-use Mantle\Database\Model\Attributes\Primary_Key;
+use Mantle\Database\Attributes\Primary_Key;
 use Mantle\Database\Model\Post;
 
 #[Primary_Key( 'example_id' )]
@@ -115,7 +115,7 @@ The builder should extend the one the model would otherwise use:
 
 ```php
 use App\Database\Product_Query_Builder;
-use Mantle\Database\Model\Attributes\Query_Builder;
+use Mantle\Database\Attributes\Query_Builder;
 use Mantle\Database\Model\Post;
 
 #[Query_Builder( Product_Query_Builder::class )]
@@ -130,7 +130,7 @@ to:
 
 ```php
 use App\Enums\Product_Status;
-use Mantle\Database\Model\Attributes\Casts;
+use Mantle\Database\Attributes\Casts;
 use Mantle\Database\Model\Post;
 
 #[Casts( [
@@ -147,14 +147,15 @@ class name casts the stored value to a case of that enum.
 ### Guarded Attributes
 
 The `#[Guarded]` attribute lists attributes that can't be set on the model.
-Setting one throws a `Mantle\Database\Model\Model_Exception`. It takes any
-number of attribute names:
+Setting one throws a `Mantle\Database\Model\Model_Exception`. It takes an
+array of attribute names, which replaces the list the base model guards. `Post`
+guards `ID`, so include it to keep it guarded:
 
 ```php
-use Mantle\Database\Model\Attributes\Guarded;
+use Mantle\Database\Attributes\Guarded;
 use Mantle\Database\Model\Post;
 
-#[Guarded( 'post_author', 'post_status' )]
+#[Guarded( [ 'ID', 'post_author', 'post_status' ] )]
 class Product extends Post {}
 ```
 
@@ -162,7 +163,7 @@ To allow every attribute to be set, add `#[Unguarded]` instead. It takes no
 arguments:
 
 ```php
-use Mantle\Database\Model\Attributes\Unguarded;
+use Mantle\Database\Attributes\Unguarded;
 use Mantle\Database\Model\Post;
 
 #[Unguarded]
@@ -232,10 +233,11 @@ Alias | Field
 #### Custom Aliases
 
 Add your own aliases with the `#[Alias]` attribute. It takes the alias and the
-field it points to, and can be repeated for each alias:
+field it points to, and can be repeated for each alias. Custom aliases are added
+to the aliases the model already has:
 
 ```php
-use Mantle\Database\Model\Attributes\Alias;
+use Mantle\Database\Attributes\Alias;
 use Mantle\Database\Model\Post;
 
 #[Alias( 'summary', 'post_excerpt' )]
@@ -684,13 +686,15 @@ For more information on querying models, see [Querying Models](./query-builder.m
 
 ## Attribute Reference
 
-Models are configured with attributes from the
-`Mantle\Database\Model\Attributes` namespace. Every attribute targets the model
-class and can be used once per class, except `#[Alias]`, which can be repeated.
+Models are configured with attributes from the `Mantle\Database\Attributes`
+namespace. Every attribute targets the model class and can be used once per
+class, except `#[Alias]`, which can be repeated. Attributes are inherited from
+parent models, and an attribute on a child model replaces the parent's. The
+exception is `#[Alias]`: a child model's aliases are added to its parent's.
 
 ### `#[Object_Name]`
 
-The post type, taxonomy, or other object name the model represents. Without it,
+The post type, taxonomy, or other object type the model represents. Without it,
 the name is the snake-cased class name. See [Defining a Model](#defining-a-model).
 
 Argument | Type | Default
@@ -699,12 +703,12 @@ Argument | Type | Default
 
 ### `#[Primary_Key]`
 
-The attribute used as the model's primary key. Without it, the primary key is
-`id`. See [Primary Key](#primary-key).
+The model's primary key. Without it, the primary key is `id`. See
+[Primary Key](#primary-key).
 
 Argument | Type | Default
 -------- | ---- | -------
-`key` | `string` | Required.
+`name` | `string` | Required.
 
 ### `#[Table]`
 
@@ -718,29 +722,30 @@ Argument | Type | Default
 
 ### `#[Query_Builder]`
 
-The query builder class used to query the model. Without it, the model uses the
-builder for its type. See [Query Builder](#query-builder).
+The query builder class the model's queries are built with. Without it, the
+model uses the builder for its type. See [Query Builder](#query-builder).
 
 Argument | Type | Default
 -------- | ---- | -------
-`class` | `class-string<Mantle\Database\Query\Builder>` | Required.
+`builder` | `class-string<Mantle\Database\Query\Builder>` | Required.
 
 ### `#[Casts]`
 
-Types to cast attributes to. See [Attribute Casting](#attribute-casting).
+The types the model's attributes are cast to. See
+[Attribute Casting](#attribute-casting).
 
 Argument | Type | Default
 -------- | ---- | -------
-`casts` | `array<string, string>`: attribute name to cast type or enum class | Required.
+`casts` | `array<string, string>`, keyed by attribute name | Required.
 
 ### `#[Guarded]`
 
-Attributes that can't be set on the model. See
+Attributes that can't be set on the model. `Post` guards `ID`. See
 [Guarded Attributes](#guarded-attributes).
 
 Argument | Type | Default
 -------- | ---- | -------
-`...attributes` | `string` (variadic) | None.
+`attributes` | `string[]` | Required.
 
 ### `#[Unguarded]`
 
@@ -755,16 +760,17 @@ Adds a field alias. Repeat it for each alias. See
 Argument | Type | Default
 -------- | ---- | -------
 `alias` | `string` | Required.
-`field` | `string` | Required.
+`attribute` | `string`, the attribute the alias reads and writes | Required.
 
 ### `#[Hidden]`
 
-Attributes left out when the model is serialized. See
+Attributes left out when the model is serialized. `Post` hides
+`post_password`. See
 [Hiding Attributes from Serialization](./serialization.md#hiding-attributes-from-serialization).
 
 Argument | Type | Default
 -------- | ---- | -------
-`...attributes` | `string` (variadic) | None.
+`attributes` | `string[]` | Required.
 
 ### `#[Visible]`
 
@@ -773,16 +779,17 @@ The only attributes included when the model is serialized. See
 
 Argument | Type | Default
 -------- | ---- | -------
-`...attributes` | `string` (variadic) | None.
+`attributes` | `string[]` | Required.
 
 ### `#[Appends]`
 
-Accessors added when the model is serialized. See
+Accessors added when the model is serialized, each backed by a
+`get_{attribute}_attribute()` method. See
 [Appending Values to Serialization](./serialization.md#appending-values-to-serialization).
 
 Argument | Type | Default
 -------- | ---- | -------
-`...attributes` | `string` (variadic) | None.
+`attributes` | `string[]` | Required.
 
 ### `#[With]`
 
@@ -791,33 +798,36 @@ Relationships eager loaded on every query. See
 
 Argument | Type | Default
 -------- | ---- | -------
-`...relations` | `string` (variadic) | None.
+`relations` | `string[]` | Required.
 
 ### `#[Post_Type]`
 
 Arguments passed to `register_post_type()` for a model using
-`Register_Post_Type`. See [Model Registration](./model-registration.md).
+`Register_Post_Type`. The model's `get_registration_args()` method, if it has
+one, is merged over them. See [Model Registration](./model-registration.md).
 
 Argument | Type | Default
 -------- | ---- | -------
-Any `register_post_type()` argument, by name | `mixed` | WordPress's default for that argument.
+`...args` | Any `register_post_type()` argument, by name | WordPress's default for each argument.
 
 ### `#[Taxonomy]`
 
-Arguments passed to `register_taxonomy()` for a model using
-`Register_Taxonomy`. See [Model Registration](./model-registration.md).
+Object types and arguments passed to `register_taxonomy()` for a model using
+`Register_Taxonomy`. The model's `get_registration_args()` method, if it has
+one, is merged over the arguments. See [Model Registration](./model-registration.md).
 
 Argument | Type | Default
 -------- | ---- | -------
-`object_types` | `array<string\|class-string<Model>>`: post type names or model classes | `[]`
-Any other `register_taxonomy()` argument, by name | `mixed` | WordPress's default for that argument.
+`object_types` | `string[]`, post type names or registrable model classes | `[]`
+`...args` | Any `register_taxonomy()` argument, by name | WordPress's default for each argument.
 
 ### `#[Model_Route]`
 
-The model's singular and archive routes. See
+The model's singular route, such as `/news/{slug}`. Without it, the route is
+the archive route followed by `/{slug}`. The archive route comes from the
+static `get_archive_route()` method, which defaults to `/{object_name}`. See
 [Model Routing](./model-registration.md#model-routing).
 
 Argument | Type | Default
 -------- | ---- | -------
-`route` | `?string` | `null`, which uses `/{object_name}/{slug}`.
-`archive` | `?string` | `null`, which uses `/{object_name}`.
+`route` | `string` | Required.
