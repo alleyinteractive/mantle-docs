@@ -44,6 +44,75 @@ $collection = collect( [ 1, 2, 3 ] );
 $item = $collection[0]; // 1
 ```
 
+## Strict Collections
+
+A strict collection only holds items of one type, and the type is checked at
+runtime. Every item is checked when the collection is created and again when an
+item is added through `push`, `put`, `add`, `prepend`, `prepend_many`, array
+access, `splice`, or `transform`. A wrong-typed item throws an
+`InvalidArgumentException`, and the collection is left unchanged.
+
+Mantle includes strict collections for the scalar types:
+
+| Class | Item type |
+| --- | --- |
+| `Mantle\Support\StringCollection` | `string` |
+| `Mantle\Support\IntCollection` | `int` |
+| `Mantle\Support\FloatCollection` | `float` |
+| `Mantle\Support\BoolCollection` | `bool` |
+
+```php
+use Mantle\Support\IntCollection;
+
+$ids = new IntCollection( [ 1, 2, 3 ] );
+
+$ids->push( 4 );   // OK
+$ids->push( '5' ); // Throws InvalidArgumentException
+```
+
+Types are not coerced: `'1'` is rejected by an `IntCollection`, and `1` is
+rejected by a `FloatCollection`. Only values are checked, not keys.
+
+### Custom Strict Collections
+
+Extend `Mantle\Support\StrictCollection` and return the type from `type()`. It
+can be `string`, `int`, `float`, `bool`, `array`, or a class or interface name.
+Instances of child classes match a class or interface type.
+
+```php
+use Mantle\Support\StrictCollection;
+
+/**
+ * @extends StrictCollection<array-key, \WP_Post>
+ */
+class PostCollection extends StrictCollection {
+	protected function type(): string {
+		return \WP_Post::class;
+	}
+}
+```
+
+### Methods That Change the Item Type
+
+Methods that filter or reorder items, such as `filter`, `sort`, `slice`, and
+`unique`, return the same strict collection. Methods that can change the item
+type, such as `map`, `keys`, `pluck`, `flip`, `combine`, `flatten`, and
+`count_by`, return the strict collection when every result still matches the
+type, and a plain `Collection` when it doesn't:
+
+```php
+use Mantle\Support\StringCollection;
+
+$names = new StringCollection( [ 'alice', 'bob' ] );
+
+$names->map( fn ( $name ) => ucfirst( $name ) ); // StringCollection
+$names->map( fn ( $name ) => strlen( $name ) );  // Collection of ints
+```
+
+`chunk`, `chunk_while`, `sliding`, `split`, `split_in`, and `partition` return a
+plain `Collection` whose groups are strict collections. `group_by` returns plain
+collections. Call `to_base()` to get a plain `Collection` from a strict one.
+
 ## Available Methods
 
 <TOCInlineWrapped toc={toc} minHeadingLevel={3} />
@@ -318,6 +387,24 @@ Create a new, empty collection instance.
 ```php
 $empty = Collection::empty();
 ```
+
+### ensure
+
+The `ensure` method verifies that every item in the collection is of the given
+type, or one of several types. It throws an `UnexpectedValueException` if any
+item doesn't match. Types can be `string`, `int`, `float`, `bool`, `array`,
+`null`, or a class or interface name.
+
+```php
+collect( [ 1, 2, 3 ] )->ensure( 'int' );
+
+collect( [ 'a', 1 ] )->ensure( [ 'string', 'int' ] );
+
+collect( $posts )->ensure( \WP_Post::class );
+```
+
+The check runs once. Use a [strict collection](#strict-collections) to enforce
+the type on every item added later.
 
 ### every
 
