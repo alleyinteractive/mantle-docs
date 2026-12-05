@@ -57,19 +57,14 @@ Models live in the `app/models` folder under the `App\Models` namespace.
 
 namespace App\Models;
 
+use Mantle\Database\Attributes\ObjectName;
 use Mantle\Database\Model\Post;
 
 /**
  * Example_Model Model.
  */
-class Example_Model extends Post {
-  /**
-   * Post Type
-   *
-   * @var string
-   */
-  public static $object_name = 'example-model';
-}
+#[ObjectName( 'example-model' )]
+class Example_Model extends Post {}
 ```
 
 ### Example Term Model
@@ -83,36 +78,97 @@ class Example_Model extends Post {
 
 namespace App\Models;
 
+use Mantle\Database\Attributes\ObjectName;
 use Mantle\Database\Model\Term;
 
 /**
  * Example_Model Model.
  */
-class Example_Model extends Term {
-  /**
-   * Term Type
-   *
-   * @var string
-   */
-  public static $object_name = 'example-model';
-}
+#[ObjectName( 'example-model' )]
+class Example_Model extends Term {}
 ```
+
+The `#[ObjectName]` attribute sets the post type or taxonomy the model
+represents. It takes one argument, the object name. When a model has no
+`#[ObjectName]`, the name is inferred from the class name in snake case, so
+`Example_Model` maps to `example_model`.
 
 ### Primary Key
 
-Models use `id` as their primary key. To use a different attribute, override
-the static `$primary_key` property:
+Models use `id` as their primary key. To use a different attribute, add the
+`#[PrimaryKey]` attribute with the name of the attribute:
 
 ```php
-protected static string $primary_key = 'example_id';
+use Mantle\Database\Attributes\PrimaryKey;
+use Mantle\Database\Model\Post;
+
+#[PrimaryKey( 'example_id' )]
+class Example_Model extends Post {}
 ```
 
-:::warning
-Before Mantle 1.8, `$primary_key` was an instance property. A model that still
-declares `protected $primary_key` will cause a fatal error ("Cannot redeclare
-static ... as non static") on Mantle 1.8 and later. Change the declaration to
-`protected static string $primary_key`.
-:::
+### Query Builder
+
+Each model type uses a matching query builder: `Post_Query_Builder` for posts,
+`Term_Query_Builder` for terms, and so on. To query a model through a builder of
+your own, add the `#[QueryBuilder]` attribute with the builder's class name.
+The builder should extend the one the model would otherwise use:
+
+```php
+use App\Database\Product_Query_Builder;
+use Mantle\Database\Attributes\QueryBuilder;
+use Mantle\Database\Model\Post;
+
+#[QueryBuilder( Product_Query_Builder::class )]
+class Product extends Post {}
+```
+
+### Attribute Casting
+
+The `#[Casts]` attribute converts attributes to a type when you read them from
+the model, and back to a storable value when you set them. It takes an array of attribute names and the type to cast each one
+to:
+
+```php
+use App\Enums\Product_Status;
+use Mantle\Database\Attributes\Casts;
+use Mantle\Database\Model\Post;
+
+#[Casts( [
+	'menu_order' => 'int',
+	'status'     => Product_Status::class,
+] )]
+class Product extends Post {}
+```
+
+The supported types are `array`, `bool`, `boolean`, `double`, `float`, `int`,
+`integer`, `json`, `object`, `real`, `string`, and `timestamp`. A backed enum
+class name casts the stored value to a case of that enum.
+
+### Guarded Attributes
+
+The `#[Guarded]` attribute lists attributes that can't be set on the model.
+Setting one throws a `Mantle\Database\Model\Model_Exception`. It takes an
+array of attribute names, which replaces the list the base model guards. `Post`
+guards `ID`, so include it to keep it guarded:
+
+```php
+use Mantle\Database\Attributes\Guarded;
+use Mantle\Database\Model\Post;
+
+#[Guarded( [ 'ID', 'post_author', 'post_status' ] )]
+class Product extends Post {}
+```
+
+To allow every attribute to be set, add `#[Unguarded]` instead. It takes no
+arguments:
+
+```php
+use Mantle\Database\Attributes\Unguarded;
+use Mantle\Database\Model\Post;
+
+#[Unguarded]
+class Product extends Post {}
+```
 
 ## Creating a Dynamic Model
 
@@ -154,7 +210,6 @@ $post->save();
 
 #### Post Aliases
 
-
 Alias | Field
 ----- | -----
 `content` | `post_content`
@@ -174,6 +229,28 @@ Alias | Field
 Alias | Field
 ----- | -----
 `id` | `term_id`
+
+#### Custom Aliases
+
+Add your own aliases with the `#[Alias]` attribute. It takes the alias and the
+field it points to, and can be repeated for each alias. Custom aliases are added
+to the aliases the model already has:
+
+```php
+use Mantle\Database\Attributes\Alias;
+use Mantle\Database\Model\Post;
+
+#[Alias( 'summary', 'post_excerpt' )]
+#[Alias( 'published', 'post_date' )]
+class Product extends Post {}
+```
+
+```php
+$product->summary = 'A short summary.';
+
+// is the same as...
+$product->post_excerpt = 'A short summary.';
+```
 
 ### Saving/Updating Models
 
@@ -606,3 +683,151 @@ $query = Post::where( 'post_status', 'publish' );
 ```
 
 For more information on querying models, see [Querying Models](./query-builder.md).
+
+## Attribute Reference
+
+Models are configured with attributes from the `Mantle\Database\Attributes`
+namespace. Every attribute targets the model class and can be used once per
+class, except `#[Alias]`, which can be repeated. Attributes are inherited from
+parent models, and an attribute on a child model replaces the parent's. The
+exception is `#[Alias]`: a child model's aliases are added to its parent's.
+
+### `#[ObjectName]`
+
+The post type, taxonomy, or other object type the model represents. Without it,
+the name is the snake-cased class name. See [Defining a Model](#defining-a-model).
+
+Argument | Type | Default
+-------- | ---- | -------
+`name` | `string` | Required.
+
+### `#[PrimaryKey]`
+
+The model's primary key. Without it, the primary key is `id`. See
+[Primary Key](#primary-key).
+
+Argument | Type | Default
+-------- | ---- | -------
+`name` | `string` | Required.
+
+### `#[Table]`
+
+The database table for a [database table model](./database-table-models.md),
+without the WordPress table prefix. Without it, the table is the snake-cased
+class name.
+
+Argument | Type | Default
+-------- | ---- | -------
+`name` | `string` | Required.
+
+### `#[QueryBuilder]`
+
+The query builder class the model's queries are built with. Without it, the
+model uses the builder for its type. See [Query Builder](#query-builder).
+
+Argument | Type | Default
+-------- | ---- | -------
+`builder` | `class-string<Mantle\Database\Query\Builder>` | Required.
+
+### `#[Casts]`
+
+The types the model's attributes are cast to. See
+[Attribute Casting](#attribute-casting).
+
+Argument | Type | Default
+-------- | ---- | -------
+`casts` | `array<string, string>`, keyed by attribute name | Required.
+
+### `#[Guarded]`
+
+Attributes that can't be set on the model. `Post` guards `ID`. See
+[Guarded Attributes](#guarded-attributes).
+
+Argument | Type | Default
+-------- | ---- | -------
+`attributes` | `string[]` | Required.
+
+### `#[Unguarded]`
+
+Allows every attribute to be set on the model, including those the base model
+guards. Takes no arguments. See [Guarded Attributes](#guarded-attributes).
+
+### `#[Alias]`
+
+Adds a field alias. Repeat it for each alias. See
+[Custom Aliases](#custom-aliases).
+
+Argument | Type | Default
+-------- | ---- | -------
+`alias` | `string` | Required.
+`attribute` | `string`, the attribute the alias reads and writes | Required.
+
+### `#[Hidden]`
+
+Attributes left out when the model is serialized. `Post` hides
+`post_password`. See
+[Hiding Attributes from Serialization](./serialization.md#hiding-attributes-from-serialization).
+
+Argument | Type | Default
+-------- | ---- | -------
+`attributes` | `string[]` | Required.
+
+### `#[Visible]`
+
+The only attributes included when the model is serialized. See
+[Hiding Attributes from Serialization](./serialization.md#hiding-attributes-from-serialization).
+
+Argument | Type | Default
+-------- | ---- | -------
+`attributes` | `string[]` | Required.
+
+### `#[Appends]`
+
+Accessors added when the model is serialized, each backed by a
+`get_{attribute}_attribute()` method. See
+[Appending Values to Serialization](./serialization.md#appending-values-to-serialization).
+
+Argument | Type | Default
+-------- | ---- | -------
+`attributes` | `string[]` | Required.
+
+### `#[With]`
+
+Relationships eager loaded on every query. See
+[Eager Loading Relationships](./model-relationships.md#eager-loading-relationships).
+
+Argument | Type | Default
+-------- | ---- | -------
+`relations` | `string[]` | Required.
+
+### `#[PostType]`
+
+Arguments passed to `register_post_type()` for a model using
+`Register_Post_Type`. The model's `get_registration_args()` method, if it has
+one, is merged over them. See [Model Registration](./model-registration.md).
+
+Argument | Type | Default
+-------- | ---- | -------
+`...args` | Any `register_post_type()` argument, by name | WordPress's default for each argument.
+
+### `#[Taxonomy]`
+
+Object types and arguments passed to `register_taxonomy()` for a model using
+`Register_Taxonomy`. The model's `get_registration_args()` method, if it has
+one, is merged over the arguments. See [Model Registration](./model-registration.md).
+
+Argument | Type | Default
+-------- | ---- | -------
+`object_types` | `string[]`, post type names or registrable model classes | `[]`
+`...args` | Any `register_taxonomy()` argument, by name | WordPress's default for each argument.
+
+### `#[ModelRoute]`
+
+The model's singular route, such as `/news/{slug}`. Without it, the route is
+the archive route followed by `/{slug}`. The archive route comes from the
+static `get_archive_route()` method, which defaults to `/{object_name}`. See
+[Model Routing](./model-registration.md#model-routing).
+
+Argument | Type | Default
+-------- | ---- | -------
+`route` | `string` | Required.

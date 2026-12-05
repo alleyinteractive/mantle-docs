@@ -291,16 +291,14 @@ and another query to retrieve the sponsors. Without eager loading, this would
 perform "N + 1" queries on the page.
 
 Eager Loading is by default an opt-in feature of Mantle models for performance.
-A model can include an eager-loaded relationship by default by setting the with
-property on the model.
+A model can eager load relationships on every query by adding the `#[With]`
+attribute. It takes an array of relationship names:
 
 ```php
-class Blog_Post extends Post {
-	/**
-	 * The relations to eager load on every query.
-	 *
-	 * @var string[]
-	 */
-	protected $with = [ 'sponsor' ];
-}
+use Mantle\Database\Attributes\With;
+use Mantle\Database\Model\Post;
+
+#[With( [ 'sponsor' ] )]
+class Blog_Post extends Post {}
 ```
+
