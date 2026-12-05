@@ -39,7 +39,7 @@ bin/mantle make:command <name>
 ### Command Structure
 
 After generating a command, describe it with attributes on the command class:
-`#[Console_Command]` sets its name and description, and `#[Argument]` and
+`#[ConsoleCommand]` sets its name and description, and `#[Argument]` and
 `#[Option]` declare its input. The `handle()` method is called when the command
 is run. The Mantle Service Container will automatically inject all dependencies
 that are type-hinted in the `handle()` method. The following command would be
@@ -49,14 +49,14 @@ registered as `wp mantle example:my-command`:
 namespace App\Console;
 
 use Mantle\Console\Attributes\Argument;
-use Mantle\Console\Attributes\Console_Command;
+use Mantle\Console\Attributes\ConsoleCommand;
 use Mantle\Console\Attributes\Option;
 use Mantle\Console\Command;
 
 /**
  * Example_Command Controller
  */
-#[Console_Command( 'example:my-command', description: 'An example command.' )]
+#[ConsoleCommand( 'example:my-command', description: 'An example command.' )]
 #[Argument( 'post_id', 'The ID of the post to process.' )]
 #[Option( 'dry-run', 'Run without making changes.' )]
 class Example_Command extends Command {
@@ -72,9 +72,9 @@ class Example_Command extends Command {
 }
 ```
 
-### The `Console_Command` Attribute
+### The `ConsoleCommand` Attribute
 
-`Mantle\Console\Attributes\Console_Command` targets a class that extends
+`Mantle\Console\Attributes\ConsoleCommand` targets a class that extends
 `Mantle\Console\Command`. It accepts the following arguments:
 
 | Argument | Type | Default | Description |
@@ -84,18 +84,18 @@ class Example_Command extends Command {
 | `help` | `?string` | `null` | Longer help text shown when the command is run with `--help`. |
 | `signature` | `?string` | `null` | A signature string that declares the name and input in one string. Use `#[Argument]` and `#[Option]` instead. |
 
-Any argument left unset is inherited from a `#[Console_Command]` on a parent
+Any argument left unset is inherited from a `#[ConsoleCommand]` on a parent
 class, so a base command can share its `help` text or `description` with every
 command that extends it:
 
 ```php
-use Mantle\Console\Attributes\Console_Command;
+use Mantle\Console\Attributes\ConsoleCommand;
 use Mantle\Console\Command;
 
-#[Console_Command( help: 'Syncs content from the example API.' )]
+#[ConsoleCommand( help: 'Syncs content from the example API.' )]
 abstract class Sync_Command extends Command {}
 
-#[Console_Command( 'example:sync-posts', description: 'Sync posts from the example API.' )]
+#[ConsoleCommand( 'example:sync-posts', description: 'Sync posts from the example API.' )]
 class Sync_Posts_Command extends Sync_Command {
 	public function handle(): void {
 		// ...
@@ -179,11 +179,11 @@ or provide a `default`:
 
 ```php
 use Mantle\Console\Attributes\Argument;
-use Mantle\Console\Attributes\Console_Command;
+use Mantle\Console\Attributes\ConsoleCommand;
 use Mantle\Console\Command;
 
 // wp mantle example:my-command 123 draft page
-#[Console_Command( 'example:my-command' )]
+#[ConsoleCommand( 'example:my-command' )]
 #[Argument( 'post_id', 'The ID of the post to process.' )] // Required.
 #[Argument( 'status', optional: true )] // Optional, null when left out.
 #[Argument( 'type', default: 'post' )] // Optional, 'post' when left out.
@@ -198,7 +198,7 @@ argument. Likewise, a required argument can't follow an optional one:
 
 ```php
 // wp mantle example:my-command 1 2 3
-#[Console_Command( 'example:my-command' )]
+#[ConsoleCommand( 'example:my-command' )]
 #[Argument( 'post_ids', 'The IDs of the posts to process.', array: true )]
 class Example_Command extends Command {
 	// ...
@@ -223,11 +223,11 @@ An option is a boolean flag unless it takes a value, collects an array, or has a
 default:
 
 ```php
-use Mantle\Console\Attributes\Console_Command;
+use Mantle\Console\Attributes\ConsoleCommand;
 use Mantle\Console\Attributes\Option;
 use Mantle\Console\Command;
 
-#[Console_Command( 'example:my-command' )]
+#[ConsoleCommand( 'example:my-command' )]
 #[Option( 'dry-run', 'Run without making changes.', shortcut: 'd' )] // Flag: --dry-run or -d
 #[Option( 'limit', value: true )] // Value: --limit=10
 #[Option( 'format', default: 'table' )] // Value with a default: --format=json
@@ -248,7 +248,7 @@ come first, and a child class can redeclare one by name to replace it in place:
 
 ```php
 use Mantle\Console\Attributes\Argument;
-use Mantle\Console\Attributes\Console_Command;
+use Mantle\Console\Attributes\ConsoleCommand;
 use Mantle\Console\Attributes\Option;
 use Mantle\Console\Command;
 
@@ -257,7 +257,7 @@ use Mantle\Console\Command;
 abstract class Sync_Command extends Command {}
 
 // wp mantle example:sync-posts <site> <since> [--force]
-#[Console_Command( 'example:sync-posts' )]
+#[ConsoleCommand( 'example:sync-posts' )]
 #[Argument( 'since', 'Only sync posts modified since this date.' )]
 class Sync_Posts_Command extends Sync_Command {
 	// ...
