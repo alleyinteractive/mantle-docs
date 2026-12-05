@@ -159,9 +159,9 @@ class Read_More extends Base_Block {
 }
 ```
 
-#### The `#[Block_Assets]` Attribute
+#### The `#[BlockAssets]` Attribute
 
-`Mantle\Blocks\Attributes\Block_Assets` targets a block class and is optional.
+`Mantle\Blocks\Attributes\BlockAssets` targets a block class and is optional.
 It overrides the scripts and styles the block registers. Every argument is
 optional and defaults to `null`, which keeps the behavior described below.
 
@@ -180,11 +180,11 @@ optional and defaults to `null`, which keeps the behavior described below.
 
 ```php
 use Mantle\Blocks\Attributes\Block;
-use Mantle\Blocks\Attributes\Block_Assets;
+use Mantle\Blocks\Attributes\BlockAssets;
 use Mantle\Blocks\Block as Base_Block;
 
 #[Block( name: 'hero', namespace: 'example' )]
-#[Block_Assets(
+#[BlockAssets(
 	editor_style: 'https://example.org/hero-editor.css',
 	frontend_script: 'https://example.org/hero.js',
 	frontend_style: 'https://example.org/hero.css',
