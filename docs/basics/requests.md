@@ -125,12 +125,12 @@ use Mantle\Http\Controller;
 use Mantle\Http\Request;
 use Mantle\Http\Attributes\Get;
 use Mantle\Http\Attributes\Middleware;
-use Mantle\Http\Attributes\Name_Prefix;
+use Mantle\Http\Attributes\NamePrefix;
 use Mantle\Http\Attributes\Post;
 use Mantle\Http\Attributes\Prefix;
 
 #[Prefix( '/books' )]
-#[Name_Prefix( 'books.' )]
+#[NamePrefix( 'books.' )]
 #[Middleware( 'auth' )]
 class Book_Controller extends Controller {
 	#[Get( '/', name: 'index' )]
@@ -206,7 +206,7 @@ return Bootloader::create()
 
 Discovered web routes are placed in the `web` middleware group, the same as
 routes in `routes/web.php`. Routes on a controller with a
-[`#[Rest_Namespace]`](#rest_namespace) attribute are registered as REST API
+[`#[RestNamespace]`](#restnamespace) attribute are registered as REST API
 routes in the `rest-api` middleware group.
 
 Discovered routes are registered after the routes in your routes files, so
@@ -296,7 +296,7 @@ Every HTTP method attribute accepts the same arguments:
 | Argument     | Type                    | Default | Description |
 | ------------ | ----------------------- | ------- | ----------- |
 | `uri`        | `string`                | `'/'`   | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). Supports [route parameters](#route-parameters). |
-| `name`       | `?string`               | `null`  | The route's name, used to [generate URLs](#generating-urls-to-named-routes). Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
+| `name`       | `?string`               | `null`  | The route's name, used to [generate URLs](#generating-urls-to-named-routes). Prepended with the controller's [`#[NamePrefix]`](#nameprefix). |
 | `middleware` | `string\|array<string>` | `[]`    | Middleware for this route, added after the controller's and the method's [`#[Middleware]`](#middleware). |
 | `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters, keyed by parameter name. |
 
@@ -352,7 +352,7 @@ custom combination of methods. It targets methods and can be repeated.
 | ------------ | ----------------------- | ------- | ----------- |
 | `methods`    | `string\|array<string>` | —       | The HTTP methods the route responds to, such as `'GET'` or `[ 'GET', 'POST' ]`. Case-insensitive. Required. |
 | `uri`        | `string`                | `'/'`   | The route's URI, relative to the controller's [`#[Prefix]`](#prefix). |
-| `name`       | `?string`               | `null`  | The route's name. Prepended with the controller's [`#[Name_Prefix]`](#name_prefix). |
+| `name`       | `?string`               | `null`  | The route's name. Prepended with the controller's [`#[NamePrefix]`](#nameprefix). |
 | `middleware` | `string\|array<string>` | `[]`    | Middleware for this route. |
 | `where`      | `array<string, string>` | `[]`    | Regular expression constraints for route parameters. |
 
@@ -424,9 +424,9 @@ class Dashboard_Controller extends Controller {
 }
 ```
 
-### Without_Middleware
+### WithoutMiddleware
 
-`#[Without_Middleware]` [removes middleware](#removing-middleware) that would
+`#[WithoutMiddleware]` [removes middleware](#removing-middleware) that would
 otherwise apply, such as middleware from the `web` group or from the
 controller's `#[Middleware]`. With no arguments it removes all middleware. On a controller class it applies to every route
 the controller declares; on a method it applies to that method's routes. It
@@ -440,21 +440,21 @@ can be repeated.
 use Mantle\Http\Controller;
 use Mantle\Http\Attributes\Get;
 use Mantle\Http\Attributes\Middleware;
-use Mantle\Http\Attributes\Without_Middleware;
+use Mantle\Http\Attributes\WithoutMiddleware;
 
 #[Middleware( 'auth' )]
 class Feed_Controller extends Controller {
 	#[Get( '/feed.json' )]
-	#[Without_Middleware( 'auth' )]
+	#[WithoutMiddleware( 'auth' )]
 	public function __invoke() {
 		// ...
 	}
 }
 ```
 
-### Name_Prefix
+### NamePrefix
 
-`#[Name_Prefix]` targets a controller class and prepends a prefix to the name
+`#[NamePrefix]` targets a controller class and prepends a prefix to the name
 of every named route the controller declares. Routes without a `name` are not
 affected.
 
@@ -465,9 +465,9 @@ affected.
 ```php
 use Mantle\Http\Controller;
 use Mantle\Http\Attributes\Get;
-use Mantle\Http\Attributes\Name_Prefix;
+use Mantle\Http\Attributes\NamePrefix;
 
-#[Name_Prefix( 'admin.' )]
+#[NamePrefix( 'admin.' )]
 class Report_Controller extends Controller {
 	// Named "admin.reports".
 	#[Get( '/reports', name: 'reports' )]
@@ -477,9 +477,9 @@ class Report_Controller extends Controller {
 }
 ```
 
-### Rest_Namespace
+### RestNamespace
 
-`#[Rest_Namespace]` targets a controller class and registers its routes with
+`#[RestNamespace]` targets a controller class and registers its routes with
 the [WordPress REST API](#rest-api-routing) under the given namespace, instead
 of as web routes. The routes are placed in the `rest-api` middleware group and
 the controller's methods receive a `WP_REST_Request`.
@@ -491,10 +491,10 @@ the controller's methods receive a `WP_REST_Request`.
 ```php
 use Mantle\Http\Controller;
 use Mantle\Http\Attributes\Get;
-use Mantle\Http\Attributes\Rest_Namespace;
+use Mantle\Http\Attributes\RestNamespace;
 use WP_REST_Request;
 
-#[Rest_Namespace( 'books/v1' )]
+#[RestNamespace( 'books/v1' )]
 class Book_Api_Controller extends Controller {
 	// Registers GET /wp-json/books/v1/books/(?P<slug>[a-z\-]+).
 	#[Get( '/books/(?P<slug>[a-z\-]+)' )]
@@ -1043,7 +1043,7 @@ class Another_Example_Controller {
 ```
 
 A controller can also declare its REST API routes with attributes. See
-[`#[Rest_Namespace]`](#rest_namespace).
+[`#[RestNamespace]`](#restnamespace).
 
 ### Using Middleware
 
