@@ -69,16 +69,16 @@ dbDelta(
 ### Primary Key
 
 Models assume the table's primary key is an auto-incrementing `id` column. If
-your table uses a different column, add the `#[Primary_Key]` attribute with the
+your table uses a different column, add the `#[PrimaryKey]` attribute with the
 column name:
 
 ```php
-use Mantle\Database\Attributes\Primary_Key;
+use Mantle\Database\Attributes\PrimaryKey;
 use Mantle\Database\Attributes\Table;
 use Mantle\Database\Model\Database_Table_Model;
 
 #[Table( 'subscribers' )]
-#[Primary_Key( 'subscriber_id' )]
+#[PrimaryKey( 'subscriber_id' )]
 class Subscriber extends Database_Table_Model {}
 ```
 

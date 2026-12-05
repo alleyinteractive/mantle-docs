@@ -57,13 +57,13 @@ Models live in the `app/models` folder under the `App\Models` namespace.
 
 namespace App\Models;
 
-use Mantle\Database\Attributes\Object_Name;
+use Mantle\Database\Attributes\ObjectName;
 use Mantle\Database\Model\Post;
 
 /**
  * Example_Model Model.
  */
-#[Object_Name( 'example-model' )]
+#[ObjectName( 'example-model' )]
 class Example_Model extends Post {}
 ```
 
@@ -78,31 +78,31 @@ class Example_Model extends Post {}
 
 namespace App\Models;
 
-use Mantle\Database\Attributes\Object_Name;
+use Mantle\Database\Attributes\ObjectName;
 use Mantle\Database\Model\Term;
 
 /**
  * Example_Model Model.
  */
-#[Object_Name( 'example-model' )]
+#[ObjectName( 'example-model' )]
 class Example_Model extends Term {}
 ```
 
-The `#[Object_Name]` attribute sets the post type or taxonomy the model
+The `#[ObjectName]` attribute sets the post type or taxonomy the model
 represents. It takes one argument, the object name. When a model has no
-`#[Object_Name]`, the name is inferred from the class name in snake case, so
+`#[ObjectName]`, the name is inferred from the class name in snake case, so
 `Example_Model` maps to `example_model`.
 
 ### Primary Key
 
 Models use `id` as their primary key. To use a different attribute, add the
-`#[Primary_Key]` attribute with the name of the attribute:
+`#[PrimaryKey]` attribute with the name of the attribute:
 
 ```php
-use Mantle\Database\Attributes\Primary_Key;
+use Mantle\Database\Attributes\PrimaryKey;
 use Mantle\Database\Model\Post;
 
-#[Primary_Key( 'example_id' )]
+#[PrimaryKey( 'example_id' )]
 class Example_Model extends Post {}
 ```
 
@@ -110,15 +110,15 @@ class Example_Model extends Post {}
 
 Each model type uses a matching query builder: `Post_Query_Builder` for posts,
 `Term_Query_Builder` for terms, and so on. To query a model through a builder of
-your own, add the `#[Query_Builder]` attribute with the builder's class name.
+your own, add the `#[QueryBuilder]` attribute with the builder's class name.
 The builder should extend the one the model would otherwise use:
 
 ```php
 use App\Database\Product_Query_Builder;
-use Mantle\Database\Attributes\Query_Builder;
+use Mantle\Database\Attributes\QueryBuilder;
 use Mantle\Database\Model\Post;
 
-#[Query_Builder( Product_Query_Builder::class )]
+#[QueryBuilder( Product_Query_Builder::class )]
 class Product extends Post {}
 ```
 
@@ -692,7 +692,7 @@ class, except `#[Alias]`, which can be repeated. Attributes are inherited from
 parent models, and an attribute on a child model replaces the parent's. The
 exception is `#[Alias]`: a child model's aliases are added to its parent's.
 
-### `#[Object_Name]`
+### `#[ObjectName]`
 
 The post type, taxonomy, or other object type the model represents. Without it,
 the name is the snake-cased class name. See [Defining a Model](#defining-a-model).
@@ -701,7 +701,7 @@ Argument | Type | Default
 -------- | ---- | -------
 `name` | `string` | Required.
 
-### `#[Primary_Key]`
+### `#[PrimaryKey]`
 
 The model's primary key. Without it, the primary key is `id`. See
 [Primary Key](#primary-key).
@@ -720,7 +720,7 @@ Argument | Type | Default
 -------- | ---- | -------
 `name` | `string` | Required.
 
-### `#[Query_Builder]`
+### `#[QueryBuilder]`
 
 The query builder class the model's queries are built with. Without it, the
 model uses the builder for its type. See [Query Builder](#query-builder).
@@ -800,7 +800,7 @@ Argument | Type | Default
 -------- | ---- | -------
 `relations` | `string[]` | Required.
 
-### `#[Post_Type]`
+### `#[PostType]`
 
 Arguments passed to `register_post_type()` for a model using
 `Register_Post_Type`. The model's `get_registration_args()` method, if it has
@@ -821,7 +821,7 @@ Argument | Type | Default
 `object_types` | `string[]`, post type names or registrable model classes | `[]`
 `...args` | Any `register_taxonomy()` argument, by name | WordPress's default for each argument.
 
-### `#[Model_Route]`
+### `#[ModelRoute]`
 
 The model's singular route, such as `/news/{slug}`. Without it, the route is
 the archive route followed by `/{slug}`. The archive route comes from the

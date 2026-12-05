@@ -17,20 +17,20 @@ bin/mantle make:model Product --model_type=post --registrable
 ```
 
 That will generate a model that represents the `product` post type. The
-`#[Post_Type]` attribute holds the arguments passed to `register_post_type()`,
+`#[PostType]` attribute holds the arguments passed to `register_post_type()`,
 each as a named argument:
 
 ```php
 namespace App\Models;
 
 use Mantle\Contracts\Database\Registrable;
-use Mantle\Database\Attributes\Object_Name;
-use Mantle\Database\Attributes\Post_Type;
+use Mantle\Database\Attributes\ObjectName;
+use Mantle\Database\Attributes\PostType;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
 
-#[Object_Name( 'product' )]
-#[Post_Type(
+#[ObjectName( 'product' )]
+#[PostType(
 	public: true,
 	show_in_rest: true,
 	has_archive: true,
@@ -85,12 +85,12 @@ the same name, such as `->delete_with_user( true )`.
 namespace App\Models;
 
 use Mantle\Contracts\Database\Registrable;
-use Mantle\Database\Attributes\Post_Type;
+use Mantle\Database\Attributes\PostType;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
 use Mantle\Support\Registration\Post_Type_Arguments;
 
-#[Post_Type( public: true, show_in_rest: true )]
+#[PostType( public: true, show_in_rest: true )]
 class Product extends Post implements Registrable {
 	use Register_Post_Type;
 
@@ -263,7 +263,7 @@ needed. Routes inside models can use any model alias or attribute, too.
 By default, any model that uses the `Register_Post_Type` or `Register_Taxonomy`
 will have their routes defined for them. The default route format is
 `/{object_name}/` and `/{object_name}/{slug}/` for the archive and singular
-route, respectively. To change the singular route, add the `#[Model_Route]`
+route, respectively. To change the singular route, add the `#[ModelRoute]`
 attribute with the route. To change the archive route, override the static
 `get_archive_route()` method.
 
@@ -274,11 +274,11 @@ their routing handled by including `Mantle\Database\Model\Concerns\Custom_Post_P
 :::
 
 ```php
-use Mantle\Database\Attributes\Model_Route;
+use Mantle\Database\Attributes\ModelRoute;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
 
-#[Model_Route( '/shop/{slug}' )]
+#[ModelRoute( '/shop/{slug}' )]
 class Product extends Post {
 	use Register_Post_Type;
 

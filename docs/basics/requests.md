@@ -338,18 +338,18 @@ bin/mantle make:controller Product_Controller --entity --entity-model="App\Model
 ```
 
 The routes default to `/{object_name}/{slug}` and `/{object_name}`. To
-customize the singular route, add the `#[Model_Route]` attribute with the route.
+customize the singular route, add the `#[ModelRoute]` attribute with the route.
 The archive route comes from the static `get_archive_route()` method, which you
 can override. The
 `Custom_Post_Permalink` trait will update the post's permalink in WordPress to
 match (models using `Register_Post_Type` include it automatically):
 
 ```php
-use Mantle\Database\Attributes\Model_Route;
+use Mantle\Database\Attributes\ModelRoute;
 use Mantle\Database\Model\Concerns\Custom_Post_Permalink;
 use Mantle\Database\Model\Post;
 
-#[Model_Route( '/shop/{slug}' )]
+#[ModelRoute( '/shop/{slug}' )]
 class Product extends Post {
 	use Custom_Post_Permalink;
 
