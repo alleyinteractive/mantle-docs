@@ -74,7 +74,7 @@ create "real" data quickly.
 namespace App\Database\Factory;
 
 use App\Models\Project;
-use Mantle\Database\Attributes\Factory_For;
+use Mantle\Database\Attributes\FactoryFor;
 use Mantle\Database\Factory\Post_Factory;
 
 /**
@@ -82,7 +82,7 @@ use Mantle\Database\Factory\Post_Factory;
  *
  * @extends Post_Factory<Project, \WP_Post, Project>
  */
-#[Factory_For( Project::class )]
+#[FactoryFor( Project::class )]
 class Project_Factory extends Post_Factory {
 	/**
 	 * Define the model's default state.
