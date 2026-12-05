@@ -38,36 +38,28 @@ bin/mantle make:command <name>
 
 ### Command Structure
 
-After generating a command, you should define the `$signature` and
-`$description` properties. The `$signature` property defines the command's name
-along with its arguments and options. The `handle()` method is called when the
-command is run. The Mantle Service Container will automatically inject all
-dependencies that are type-hinted in the `handle()` method. The following
-command would be registered as `wp mantle example:my-command`:
+After generating a command, describe it with attributes on the command class:
+`#[ConsoleCommand]` sets its name and description, and `#[Argument]` and
+`#[Option]` declare its input. The `handle()` method is called when the command
+is run. The Mantle Service Container will automatically inject all dependencies
+that are type-hinted in the `handle()` method. The following command would be
+registered as `wp mantle example:my-command`:
 
 ```php
 namespace App\Console;
 
+use Mantle\Console\Attributes\Argument;
+use Mantle\Console\Attributes\ConsoleCommand;
+use Mantle\Console\Attributes\Option;
 use Mantle\Console\Command;
 
 /**
  * Example_Command Controller
  */
+#[ConsoleCommand( 'example:my-command', description: 'An example command.' )]
+#[Argument( 'post_id', 'The ID of the post to process.' )]
+#[Option( 'dry-run', 'Run without making changes.' )]
 class Example_Command extends Command {
-	/**
-	 * The console command signature.
-	 *
-	 * @var string
-	 */
-	protected $signature = 'example:my-command {post_id} {--dry-run}';
-
-	/**
-	 * The console command description.
-	 *
-	 * @var string
-	 */
-	protected $description = 'An example command.';
-
 	/**
 	 * Callback for the command.
 	 */
@@ -80,16 +72,50 @@ class Example_Command extends Command {
 }
 ```
 
-The command name can also be defined separately in the `$name` property. If it
-is, the name will be prepended to the `$signature` automatically.
+### The `ConsoleCommand` Attribute
+
+`Mantle\Console\Attributes\ConsoleCommand` targets a class that extends
+`Mantle\Console\Command`. It accepts the following arguments:
+
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `?string` | `null` | The command's name, such as `example:my-command`. |
+| `description` | `?string` | `null` | A one-line description shown in `wp mantle list`. |
+| `help` | `?string` | `null` | Longer help text shown when the command is run with `--help`. |
+| `signature` | `?string` | `null` | A signature string that declares the name and input in one string. Use `#[Argument]` and `#[Option]` instead. |
+
+Any argument left unset is inherited from a `#[ConsoleCommand]` on a parent
+class, so a base command can share its `help` text or `description` with every
+command that extends it:
+
+```php
+use Mantle\Console\Attributes\ConsoleCommand;
+use Mantle\Console\Command;
+
+#[ConsoleCommand( help: 'Syncs content from the example API.' )]
+abstract class Sync_Command extends Command {}
+
+#[ConsoleCommand( 'example:sync-posts', description: 'Sync posts from the example API.' )]
+class Sync_Posts_Command extends Sync_Command {
+	public function handle(): void {
+		// ...
+	}
+}
+```
+
+Symfony's `#[AsCommand( name:, description: )]` attribute also works on a Mantle
+command.
 
 ### Closure Commands
 
 As an alternative to defining a command class, you may register a closure-based
 command using the `Console` facade in your application's `routes/console.php`
 file. The closure is bound to a command instance, so all the input and output
-helpers are available via `$this`. Arguments and options from the signature are
-passed to the closure:
+helpers are available via `$this`. A closure command declares its name and input
+in a signature string: arguments are wrapped in curly braces, with `?` for an
+optional argument, `=value` for a default, and `*` for an array. Options are
+prefixed with two dashes, such as `{--dry-run}` for a flag or `{--format=}` for a
+value. Arguments and options are passed to the closure:
 
 ```php title="routes/console.php"
 use Mantle\Facade\Console;
@@ -130,66 +156,112 @@ class Kernel extends Console_Kernel {
 
 ## Defining Input Expectations
 
-Arguments and options are defined in the command's `$signature` property, each
-wrapped in curly braces. Options are prefixed with two dashes (`--`).
+A command's arguments and options are declared with the repeatable `#[Argument]`
+and `#[Option]` attributes on the command class. Each attribute adds one input,
+so a command lists one attribute per argument or option.
 
 ### Arguments
 
-Arguments are required by default. Append a `?` to make an argument optional,
-or provide a default value with `=`:
+`Mantle\Console\Attributes\Argument` targets a command class and may be repeated.
+Arguments are positional, in the order they are declared. It accepts the
+following arguments:
+
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | — | The argument's name, used to read it with `argument()`. |
+| `description` | `string` | `''` | The description shown in the command's help. |
+| `optional` | `bool` | `false` | Whether the argument can be left out. |
+| `array` | `bool` | `false` | Whether the argument collects every remaining value into an array. |
+| `default` | `string\|bool\|int\|float\|array\|null` | `null` | The value used when the argument is left out. Setting a default makes the argument optional. |
+
+Arguments are required by default. Pass `optional: true` to make one optional,
+or provide a `default`:
 
 ```php
-// Required argument.
-protected $signature = 'example:my-command {user}';
+use Mantle\Console\Attributes\Argument;
+use Mantle\Console\Attributes\ConsoleCommand;
+use Mantle\Console\Command;
 
-// Optional argument.
-protected $signature = 'example:my-command {user?}';
+// wp mantle example:my-command 123 draft page
+#[ConsoleCommand( 'example:my-command' )]
+#[Argument( 'post_id', 'The ID of the post to process.' )] // Required.
+#[Argument( 'status', optional: true )] // Optional, null when left out.
+#[Argument( 'type', default: 'post' )] // Optional, 'post' when left out.
+class Example_Command extends Command {
+	// ...
+}
+```
 
-// Optional argument with a default value.
-protected $signature = 'example:my-command {user=admin}';
+Pass `array: true` to collect every remaining value into an array. An array
+argument is required unless it is also `optional`, and it must be the last
+argument. Likewise, a required argument can't follow an optional one:
+
+```php
+// wp mantle example:my-command 1 2 3
+#[ConsoleCommand( 'example:my-command' )]
+#[Argument( 'post_ids', 'The IDs of the posts to process.', array: true )]
+class Example_Command extends Command {
+	// ...
+}
 ```
 
 ### Options
 
-Options without a value act as a boolean switch. Append `=` to an option to
-accept a value, optionally followed by a default value. A shortcut can be
-defined before the option name, separated by a `|`:
+`Mantle\Console\Attributes\Option` targets a command class and may be repeated.
+It accepts the following arguments:
+
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | — | The option's name without the leading dashes, used to read it with `option()`. |
+| `description` | `string` | `''` | The description shown in the command's help. |
+| `shortcut` | `?string` | `null` | A one-letter shortcut, such as `f` for `-f`. |
+| `value` | `bool` | `false` | Whether the option takes a value. |
+| `array` | `bool` | `false` | Whether the option can be passed more than once to collect its values into an array. |
+| `default` | `string\|bool\|int\|float\|array\|null` | `null` | The value used when the option is left out. Setting a default makes the option take a value. |
+
+An option is a boolean flag unless it takes a value, collects an array, or has a
+default:
 
 ```php
-// Boolean switch: --dry-run
-protected $signature = 'example:my-command {--dry-run}';
+use Mantle\Console\Attributes\ConsoleCommand;
+use Mantle\Console\Attributes\Option;
+use Mantle\Console\Command;
 
-// Option with a value: --format=json
-protected $signature = 'example:my-command {--format=}';
-
-// Option with a default value.
-protected $signature = 'example:my-command {--format=table}';
-
-// Option with a shortcut: -F json
-protected $signature = 'example:my-command {--F|format=}';
+#[ConsoleCommand( 'example:my-command' )]
+#[Option( 'dry-run', 'Run without making changes.', shortcut: 'd' )] // Flag: --dry-run or -d
+#[Option( 'limit', value: true )] // Value: --limit=10
+#[Option( 'format', default: 'table' )] // Value with a default: --format=json
+#[Option( 'id', array: true )] // Array: --id=1 --id=2
+class Example_Command extends Command {
+	// ...
+}
 ```
 
-### Input Arrays
+A flag's `option()` value is `true` when it is passed and `false` when it isn't.
+A value option without a default is `null` when it is left out, and an array
+option is an empty array unless it has a `default`.
 
-Arguments and options can accept multiple values by appending `*`:
+### Inheriting Input
 
-```php
-// wp mantle example:my-command 1 2 3
-protected $signature = 'example:my-command {post_ids*}';
-
-// wp mantle example:my-command --id=1 --id=2
-protected $signature = 'example:my-command {--id=*}';
-```
-
-### Input Descriptions
-
-Descriptions can be assigned to arguments and options by separating the name
-from the description with a colon surrounded by spaces:
+Arguments and options declared on a parent class are inherited. The parent's
+come first, and a child class can redeclare one by name to replace it in place:
 
 ```php
-protected $signature = 'example:my-command
-	{post_id : The ID of the post to process}
-	{--dry-run : Whether to run without making changes}';
+use Mantle\Console\Attributes\Argument;
+use Mantle\Console\Attributes\ConsoleCommand;
+use Mantle\Console\Attributes\Option;
+use Mantle\Console\Command;
+
+#[Argument( 'site', 'The site to sync.' )]
+#[Option( 'force' )]
+abstract class Sync_Command extends Command {}
+
+// wp mantle example:sync-posts <site> <since> [--force]
+#[ConsoleCommand( 'example:sync-posts' )]
+#[Argument( 'since', 'Only sync posts modified since this date.' )]
+class Sync_Posts_Command extends Sync_Command {
+	// ...
+}
 ```
 
 ### Retrieving Input
@@ -342,11 +414,11 @@ must be run through `wp mantle`.
 | `db:seed` | Seed the database using the application's seeders. |
 | `event:cache` | Cache the application's registered events. |
 | `event:clear` | Clear the event cache. |
-| `hook-usage {hook}` | Tabulate all the usage of a hook in the code base. |
+| `hook-usage <hook>` | Tabulate all the usage of a hook in the code base. |
 | `model:discover` | Discover models within the application for automatic registration. |
 | `package:discover` | Discover package service providers from Composer. |
-| `queue:run {queue=default}` | Run jobs from a queue. See [Queue](../features/queue.md). |
-| `queue:cleanup {--legacy}` | Delete old queue jobs. `--legacy` also deletes jobs left in the 1.x `mantle_queue` post type. |
+| `queue:run [queue]` | Run jobs from a queue. See [Queue](../features/queue.md). |
+| `queue:cleanup [--legacy]` | Delete old queue jobs. `--legacy` also deletes jobs left in the 1.x `mantle_queue` post type. |
 | `route:list` | List the registered routes in the application. |
 | `test-config` | Create a `wp-test-config.php` file for local development. |
 | `vendor:publish` | Publish assets from vendor packages. See [Package Development](../architecture/package-development.md#publishing-assets). |
