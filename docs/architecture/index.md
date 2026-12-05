@@ -292,16 +292,16 @@ All facades exist in the `Mantle\Facade` namespace.
 ### Writing a Facade
 
 To create your own facade, extend `Mantle\Facade\Facade` and add the
-`#[Facade_Accessor]` attribute to the class. Static calls on the facade are
+`#[FacadeAccessor]` attribute to the class. Static calls on the facade are
 forwarded to the instance the service container resolves for the accessor.
 
 ```php
 namespace App\Facades;
 
-use Mantle\Facade\Attributes\Facade_Accessor;
+use Mantle\Facade\Attributes\FacadeAccessor;
 use Mantle\Facade\Facade;
 
-#[Facade_Accessor( 'analytics' )]
+#[FacadeAccessor( 'analytics' )]
 class Analytics extends Facade {}
 ```
 
@@ -309,9 +309,9 @@ With `analytics` bound in the container (for example, as a singleton in a
 service provider), `Analytics::track( 'signup' )` calls `track()` on that
 instance.
 
-#### `#[Facade_Accessor]`
+#### `#[FacadeAccessor]`
 
-`Mantle\Facade\Attributes\Facade_Accessor` targets a facade class. It is
+`Mantle\Facade\Attributes\FacadeAccessor` targets a facade class. It is
 inherited, so a class that extends a facade uses its parent's accessor unless
 it declares its own. Calling a facade that has no accessor throws a
 `RuntimeException`.
