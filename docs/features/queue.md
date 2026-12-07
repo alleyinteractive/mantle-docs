@@ -248,19 +248,19 @@ class Sync_Post implements Job, Can_Queue {
 
 A job is attempted once by default. To retry a job when it fails, add the
 `#[Tries]` attribute to the job class with the maximum number of times the job
-may be attempted. The `#[Retry_Backoff]` attribute sets the number of seconds to
+may be attempted. The `#[RetryBackoff]` attribute sets the number of seconds to
 wait before each retry:
 
 ```php
 use Mantle\Contracts\Queue\Can_Queue;
 use Mantle\Contracts\Queue\Job;
-use Mantle\Queue\Attributes\Retry_Backoff;
+use Mantle\Queue\Attributes\RetryBackoff;
 use Mantle\Queue\Attributes\Tries;
 use Mantle\Queue\Dispatchable;
 use Mantle\Queue\Queueable;
 
 #[Tries( 3 )]
-#[Retry_Backoff( 60 )]
+#[RetryBackoff( 60 )]
 class Sync_Post implements Job, Can_Queue {
 	use Queueable, Dispatchable;
 }
@@ -311,7 +311,7 @@ added to the job class:
 | Attribute | Default | Description |
 | --- | --- | --- |
 | [`#[Tries( int $tries )]`](#retrying-failed-jobs) | `1` | Maximum number of times the job may be attempted. |
-| [`#[Retry_Backoff( int $seconds )]`](#retrying-failed-jobs) | `0` | Seconds to wait before each retry. |
+| [`#[RetryBackoff( int $seconds )]`](#retrying-failed-jobs) | `0` | Seconds to wait before each retry. |
 | [`#[Timeout( int $seconds )]`](#job-timeout) | `600` | Seconds the job stays locked while it runs. |
 
 ## Queue Worker
@@ -472,14 +472,9 @@ writes out of `wp_posts` and lets jobs be claimed atomically.
   (`Job`, `Database_Job`, `Database_Job_Record`, and `Status`) instead. The
   provider is still registered under the `wordpress` name, so
   `QUEUE_CONNECTION` does not need to change.
-- Jobs are configured with attributes instead of properties. The `$retry`,
-  `$tries`, `$retry_backoff`, and `$timeout` properties are no longer read, so a
-  job that still sets them runs with the defaults (one attempt, no backoff, and
-  a 10 minute timeout). Replace them with the
-  [`#[Tries]` and `#[Retry_Backoff]`](#retrying-failed-jobs) and
-  [`#[Timeout]`](#job-timeout) attributes from `Mantle\Queue\Attributes`. A
-  job that set `$retry = true` should add `#[Tries]` with the number of
-  attempts it may make.
+- The `$retry` job property was replaced by the
+  [`#[Tries]`](#retrying-failed-jobs) attribute. A job that set `$retry = true`
+  should add `#[Tries]` with the number of attempts it may make.
 - Custom providers implementing `Mantle\Contracts\Queue\Provider` must accept
   an optional `?string $queue` argument in `push()`, rename `pending_count()`
   to `pending_size()`, and add a `size()` method.
