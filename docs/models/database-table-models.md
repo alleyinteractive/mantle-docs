@@ -14,32 +14,27 @@ that table.
 
 ## Defining a Database Table Model
 
-Extend `Mantle\Database\Model\Database_Table_Model` and return the name of your
-table from `get_table_name()`. The table name should not include the WordPress
-table prefix; Mantle prepends `$wpdb->prefix` for you.
+Extend `Mantle\Database\Model\Database_Table_Model` and add the `#[Table]`
+attribute with the name of your table. The table name should not include the
+WordPress table prefix; Mantle prepends `$wpdb->prefix` for you.
 
 ```php
 namespace App\Models;
 
+use Mantle\Database\Attributes\Table;
 use Mantle\Database\Model\Database_Table_Model;
 
 /**
  * Subscriber Model.
  */
-class Subscriber extends Database_Table_Model {
-	/**
-	 * The table name for the model.
-	 */
-	public static function get_table_name(): string {
-		return 'subscribers';
-	}
-}
+#[Table( 'subscribers' )]
+class Subscriber extends Database_Table_Model {}
 ```
 
 The model above reads and writes rows in the `wp_subscribers` table (assuming a
 `wp_` prefix).
 
-If you don't override `get_table_name()`, the table name is the snake-cased
+Without `#[Table]`, the table name is the snake-cased
 class name. A `Subscriber` class maps to `subscriber`, and `NewsletterSubscriber`
 maps to `newsletter_subscriber`.
 
@@ -47,7 +42,7 @@ maps to `newsletter_subscriber`.
 The default table name is derived by inserting an underscore before every
 capital letter. A class following WordPress naming conventions like
 `Newsletter_Subscriber` would map to `newsletter__subscriber` (with a double
-underscore). Override `get_table_name()` on those models.
+underscore). Add `#[Table]` to those models.
 :::
 
 ### Creating the Table
@@ -74,13 +69,17 @@ dbDelta(
 ### Primary Key
 
 Models assume the table's primary key is an auto-incrementing `id` column. If
-your table uses a different column, override the static `$primary_key`
-property:
+your table uses a different column, add the `#[PrimaryKey]` attribute with the
+column name:
 
 ```php
-class Subscriber extends Database_Table_Model {
-	protected static string $primary_key = 'subscriber_id';
-}
+use Mantle\Database\Attributes\PrimaryKey;
+use Mantle\Database\Attributes\Table;
+use Mantle\Database\Model\Database_Table_Model;
+
+#[Table( 'subscribers' )]
+#[PrimaryKey( 'subscriber_id' )]
+class Subscriber extends Database_Table_Model {}
 ```
 
 ## Creating, Updating, and Deleting Rows
