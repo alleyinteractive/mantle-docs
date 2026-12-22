@@ -203,6 +203,56 @@ process.
   ->install();
 ```
 
+You can also set `MANTLE_TESTING_DEBUG=1` in your environment, or pass `--debug`
+or `-v` to PHPUnit.
+
+### Installation Output
+
+The Installation Manager prints one line before your tests run:
+
+```
+ Install:  WordPress 7.1.5 · single site · 2 active plugins
+```
+
+Rsync and plugin progress appear only in debug mode. Warnings from the
+installation scripts still print, and if a script fails, its full output is
+printed with the error.
+
+### Output for AI Agents with PAO
+
+`mantle-framework/testing` requires [Laravel PAO](https://github.com/laravel/pao),
+so you don't need to install anything else. When an AI agent such as Claude Code,
+Cursor, Codex or Copilot runs your tests, PAO replaces PHPUnit's output with a
+short JSON summary, and Mantle skips its own informational messages, such as the
+installation line above and the notice that a snapshot was created:
+
+```json
+{"tool":"phpunit","result":"passed","tests":4,"passed":4,"assertions":25,"duration_ms":325}
+```
+
+Everything else still prints next to the summary:
+
+- Mantle's errors and warnings, such as a failed installation or a stray HTTP
+  request.
+- Messages your own code prints with `Utils::info()`. PAO, not Mantle, decides
+  what happens to other output, such as an `echo` inside a test.
+
+PAO decides when it's active. It detects agents with
+[`laravel/agent-detector`](https://github.com/laravel/agent-detector) (CI isn't
+treated as an agent), and you can override that with its environment variables:
+
+```bash
+PAO_FORCE=1 vendor/bin/phpunit   # use PAO without an agent
+PAO_DISABLE=1 vendor/bin/phpunit # never use PAO
+```
+
+Set them in your shell. PHPUnit applies the `<env>` values in `phpunit.xml` too
+late for PAO to see them.
+
+Debug mode shows Mantle's messages again, even while PAO is active.
+
+PAO requires PHPUnit 12.5.23+ or 13.1.7+ and Collision 8.9.3+.
+
 ## Rsync-ing
 
 The Installation Manager can manage the entire rsync process without you needing
