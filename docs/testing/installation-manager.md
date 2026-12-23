@@ -251,8 +251,6 @@ late for PAO to see them.
 
 Debug mode shows Mantle's messages again, even while PAO is active.
 
-PAO requires PHPUnit 12.5.23+ or 13.1.7+ and Collision 8.9.3+.
-
 ## Rsync-ing
 
 The Installation Manager can manage the entire rsync process without you needing
