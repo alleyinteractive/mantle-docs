@@ -136,7 +136,7 @@ The PHP 8.3 floor applies to **every** job that runs `composer install`, linting
 
 ### 7. Verify
 
-Run `vendor/bin/phpunit`. It needs MySQL at `localhost` with `root`/`root` and the `wordpress_unit_tests` database (override with `WP_DB_*`). Without MySQL, run `MANTLE_USE_SQLITE=true vendor/bin/phpunit`, which works for most suites but not custom tables or complex SQL. If the project has multisite tests, also run with `WP_MULTISITE=1`. Set `MANTLE_TESTING_DEBUG=1` to debug installation. WordPress installs to `/tmp/wordpress` (`WP_CORE_DIR`) by default. If other projects share that directory, point `WP_CORE_DIR` somewhere else.
+Run `vendor/bin/phpunit`. It needs MySQL at `localhost` with `root`/`root` and the `wordpress_unit_tests` database (override with `WP_DB_*`). Without MySQL, run `MANTLE_USE_SQLITE=true vendor/bin/phpunit`, which works for most suites but not custom tables or complex SQL. If the project has multisite tests, also run with `WP_MULTISITE=1`. Set `MANTLE_TESTING_DEBUG=1` to debug installation. WordPress installs to `/tmp/wordpress` (`WP_CORE_DIR`) by default. If other projects share that directory, call `->with_project_core_dir()` on the installation manager when the installed Mantle version has it, or point `WP_CORE_DIR` somewhere else.
 
 Count the tests before you start (`grep -r "function test" tests | wc -l`, plus data-provider rows) and compare with PHPUnit's `Tests:` total. A drop usually means a file was not renamed to `*Test.php` or a data provider lost its attribute.
 
