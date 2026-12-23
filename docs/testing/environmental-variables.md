@@ -22,6 +22,7 @@ Manager](./installation-manager.md).
 | `MANTLE_REQUIRE_OBJECT_CACHE` | Force Mantle to install an object cache even if the environment does not support it. |
 | `MANTLE_SKIP_LOCAL_OBJECT_CACHE` | Skip the loading of a local object cache drop-in during local testing. [See documentation](./installation-manager.md#disabling-object-cache-for-local-development). |
 | `MANTLE_USE_SQLITE` | Use SQLite for the database connection. [See documentation](./installation-manager.md#using-sqlite-for-the-database). |
+| `WP_CORE_DIR` | The directory to install WordPress to. Defaults to a `wordpress` folder in the system's temporary directory. [See documentation](./installation-manager.md#using-a-project-specific-installation). |
 | `WP_DB_CHARSET` | The database character set. Defaults to `utf8`. |
 | `WP_DB_COLLATE` | The database collation. Defaults to `(empty)`. |
 | `WP_DB_HOST` | The database host. Defaults to `localhost`. |

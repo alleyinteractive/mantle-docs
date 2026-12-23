@@ -210,9 +210,11 @@ to manually execute a shell script before running your unit tests.
 
 ### Overriding the Default Installation
 
-By default, Mantle will install WordPress to a temporary directory. This will
-default to `/tmp/wordpress` or another temporary directory if that isn't
-available. The default installation will also make some assumptions about the
+By default, Mantle will install WordPress to a `wordpress` folder in your
+system's temporary directory. This is `/tmp/wordpress` on most Linux systems and
+a folder inside of `$TMPDIR` on macOS. To keep a separate installation for each
+project, see [Using a Project-Specific
+Installation](#using-a-project-specific-installation). The default installation will also make some assumptions about the
 default configuration of WordPress, such as the database name, username, and
 password.
 
@@ -221,7 +223,7 @@ used to override them:
 
 | Variable/Setting | Default Value | Environmental Variable Name |
 | --- | --- | --- |
-| Installation Path | `/tmp/wordpress` | `WP_CORE_DIR` |
+| Installation Path | `wordpress` in the system's temporary directory | `WP_CORE_DIR` |
 | `DB_NAME` | `wordpress_unit_tests` | `WP_DB_NAME` |
 | `DB_USER` | `root` | `WP_DB_USER` |
 | `DB_PASSWORD` | `root` | `WP_DB_PASSWORD` |
@@ -232,6 +234,56 @@ used to override them:
 
 Mantle uses `getenv()` to retrieve the environmental variables and will fallback
 to the default values if the environmental variable isn't set.
+
+:::note
+
+The database settings are saved to `wp-tests-config.php` when WordPress is
+installed. To change them for an existing installation, delete the installation
+directory and run your tests again.
+
+:::
+
+### Using a Project-Specific Installation
+
+The default installation is shared by every project on your computer. Projects
+that use different settings, such as SQLite, can overwrite each other's files.
+macOS also deletes files from the temporary directory that haven't been used in
+a few days.
+
+You can use the `with_project_core_dir()` method to give your project its own
+installation outside of the temporary directory:
+
+```php
+\Mantle\Testing\manager()
+	->with_project_core_dir()
+	->maybe_rsync_wp_content()
+	->install();
+```
+
+WordPress will be installed to `~/.cache/mantle/<project>-<hash>`, or within
+`$XDG_CACHE_HOME` if it is set. The project name is the folder that contains
+`wp-content`, or the project's own folder if it isn't inside of one. The hash is
+based on the project's path, so each checkout or Git worktree has its own
+installation.
+
+The method has no effect when:
+
+- The `WP_CORE_DIR` environmental variable is set, which always takes precedence.
+- The tests are running in a continuous integration environment.
+- The project is already inside of a WordPress installation.
+
+### Repairing an Incomplete Installation
+
+When rsync-ing, Mantle checks that an existing installation has the
+`wp-load.php`, `wp-settings.php`, and `wp-tests-config.php` files. If you're
+[using SQLite](#using-sqlite-for-the-database), it also checks for the SQLite
+`db.php` drop-in.
+
+If any are missing, Mantle will delete the installation and install WordPress
+again. This only applies to the default and project-specific directories when
+running locally. Mantle will never delete a directory set with `WP_CORE_DIR`.
+It will log an error with the missing files and you can delete the directory
+yourself to have WordPress installed again.
 
 ### Rsync-ing a `wp-content/`-rooted Project
 
@@ -400,6 +452,10 @@ To enable SQLite, you can use the `with_sqlite()` method:
 
 You can also set the `MANTLE_USE_SQLITE` environmental variable to `true` to use
 SQLite for testing by default.
+
+If WordPress was already installed with MySQL, Mantle will [install it
+again](#repairing-an-incomplete-installation) with SQLite the next time your
+project is rsync'd. If you're using `WP_CORE_DIR`, delete that directory first.
 
 By default, Mantle will use MySQL for the database. SQLite will work well for
 most use-cases but there are some limitations. For example, if you're creating
