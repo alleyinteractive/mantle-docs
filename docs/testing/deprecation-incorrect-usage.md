@@ -297,48 +297,14 @@ class ExampleMethodTest extends Test_Case {
 }
 ```
 
-## Expecting Expectations with PHPDoc Annotations
+## Replacing PHPDoc Annotations
 
-As with in `WP_UnitTestCase`, you can add PHPDoc annotations to a test method that will
-flag a test as expecting a deprecation or incorrect usage notice.
+Mantle 2.x doesn't support the `@expectedDeprecated` and
+`@expectedIncorrectUsage` annotations. PHPUnit 12 no longer reads docblock
+annotations, so replace them with [attributes](#declaring-expectations-with-attributes)
+or [methods](#declaring-expectations-with-methods):
 
-:::warning Using Annotations is Deprecated
-
-This format of declaring expected deprecations or incorrect usage was deprecated
-in PHPUnit 11 and removed with PHPUnit 12. Mantle 2.x requires PHPUnit 11.5 or
-later, so this format will not work on PHPUnit 12 and newer.
-
-You should use [attributes](#declaring-expectations-with-attributes) or
-[methods](#declaring-expectations-with-methods) to declare expected deprecations
-or incorrect usage.
-
-**Do not write new code using this format.**
-
-:::
-
-:::note
-
-If a test has an `@expectedDeprecated` or `@expectedIncorrectUsage` annotation,
-it will not fail if a deprecation or incorrect usage notice is not triggered. If
-the test does not cause a deprecation or incorrect usage notice, it will fail.
-:::
-
-```php
-use Tests\Test_Case;
-
-class Example_Annotation_Test extends Test_Case {
-  /**
-   * @expectedDeprecated example_function
-   */
-  public function test_deprecated_function() {
-    $this->assertTrue( true );
-  }
-
-  /**
-   * @expectedIncorrectUsage example_function
-   */
-  public function test_incorrect_usage_function() {
-    $this->assertTrue( true );
-  }
-}
-```
+| Annotation                                 | Attribute                                           |
+| ------------------------------------------ | --------------------------------------------------- |
+| `@expectedDeprecated example_function`     | `#[Expected_Deprecation( 'example_function' )]`     |
+| `@expectedIncorrectUsage example_function` | `#[Expected_Incorrect_Usage( 'example_function' )]` |

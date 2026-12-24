@@ -63,11 +63,11 @@ Mantle's testing framework in any WordPress project. [Learn more about Mantle Te
 
 ## Supported PHPUnit Versions
 
-Mantle 2.x supports PHPUnit 11.5 through 13 with 12 being the default version
-for new projects. PHPUnit 10 is no longer supported. Tests should be written
-using PSR-4 file/class naming conventions (e.g. `tests/Feature/ExampleTest.php`)
-and use PHPUnit attributes such as `#[Test]` and `#[DataProvider]` instead of
-docblock annotations, which PHPUnit 12 removes.
+Mantle 2.x requires PHPUnit 12.5.23+ or 13.1.7+. PHPUnit 10 and 11 are no longer
+supported. Tests should be written using PSR-4 file/class naming conventions
+(e.g. `tests/Feature/ExampleTest.php`) and use PHPUnit attributes such as
+`#[Test]` and `#[DataProvider]`. PHPUnit 12 ignores docblock annotations such as
+`@test` and `@dataProvider`.
 
 :::note Mantle < 1.14 supported PHPUnit 9.x
 Mantle versions prior to 1.14 supported PHPUnit 9.x. If you are using PHPUnit 9.x,
