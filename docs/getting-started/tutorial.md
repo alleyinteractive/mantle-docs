@@ -74,20 +74,16 @@ create "real" data quickly.
 namespace App\Database\Factory;
 
 use App\Models\Project;
+use Mantle\Database\Attributes\FactoryFor;
+use Mantle\Database\Factory\Post_Factory;
 
 /**
  * Project Factory
  *
- * @extends \Mantle\Database\Factory\Post_Factory<\App\Models\Project, \WP_Post, Project>
+ * @extends Post_Factory<Project, \WP_Post, Project>
  */
-class Project_Factory extends \Mantle\Database\Factory\Post_Factory {
-	/**
-	 * Model to use when creating objects.
-	 *
-	 * @var class-string<Project>
-	 */
-	protected string $model = Project::class;
-
+#[FactoryFor( Project::class )]
+class Project_Factory extends Post_Factory {
 	/**
 	 * Define the model's default state.
 	 *
