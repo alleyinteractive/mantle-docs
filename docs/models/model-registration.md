@@ -16,31 +16,91 @@ model, a taxonomy for a taxonomy model). They can be generated through a `wp-cli
 bin/mantle make:model Product --model_type=post --registrable
 ```
 
-That will generate a model that represents the `product` post type.
+That will generate a model that represents the `product` post type. The
+`#[PostType]` attribute holds the arguments passed to `register_post_type()`,
+each as a named argument:
 
 ```php
 namespace App\Models;
 
 use Mantle\Contracts\Database\Registrable;
+use Mantle\Database\Attributes\ObjectName;
+use Mantle\Database\Attributes\PostType;
+use Mantle\Database\Model\Post;
+use Mantle\Database\Model\Registration\Register_Post_Type;
+
+#[ObjectName( 'product' )]
+#[PostType(
+	public: true,
+	show_in_rest: true,
+	has_archive: true,
+	supports: [ 'title', 'editor', 'thumbnail', 'excerpt' ],
+	taxonomies: [ 'category', 'post_tag' ],
+)]
+class Product extends Post implements Registrable {
+	use Register_Post_Type;
+}
+```
+
+Taxonomy models work the same way with the `#[Taxonomy]` attribute. Its
+`object_types` argument lists the post types the taxonomy is registered for,
+either as post type names or as registrable model classes, and defaults to an
+empty array. The other named arguments are passed to `register_taxonomy()`:
+
+```php
+namespace App\Models;
+
+use Mantle\Contracts\Database\Registrable;
+use Mantle\Database\Attributes\Taxonomy;
+use Mantle\Database\Model\Registration\Register_Taxonomy;
+use Mantle\Database\Model\Term;
+
+#[Taxonomy(
+	object_types: [ Product::class ],
+	hierarchical: true,
+	public: true,
+	show_in_rest: true,
+	show_admin_column: true,
+)]
+class Product_Category extends Term implements Registrable {
+	use Register_Taxonomy;
+}
+```
+
+### Registration Arguments
+
+Attribute arguments must be constant expressions, so they can't hold translated
+labels or anything else computed at runtime. Return those arguments from a
+static `get_registration_args()` method on the model. Its array is merged over
+the attribute's arguments, so a key set in both uses the method's value.
+
+`Mantle\Support\Registration\Post_Type_Arguments` and
+`Mantle\Support\Registration\Taxonomy_Arguments` are fluent builders for these
+arguments. Each argument has a matching method (`public()`, `show_in_rest()`,
+`has_archive()`, `rewrite()`, and so on), and `all()` returns the final array.
+Any argument without a dedicated method can still be set by calling a method of
+the same name, such as `->delete_with_user( true )`.
+
+```php
+namespace App\Models;
+
+use Mantle\Contracts\Database\Registrable;
+use Mantle\Database\Attributes\PostType;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
 use Mantle\Support\Registration\Post_Type_Arguments;
 
+#[PostType( public: true, show_in_rest: true )]
 class Product extends Post implements Registrable {
 	use Register_Post_Type;
 
 	/**
-	 * Arguments to register the model with.
+	 * Translated arguments to register the post type with.
 	 *
 	 * @return array<mixed>
 	 */
 	public static function get_registration_args(): array {
 		return Post_Type_Arguments::make()
-			->public()
-			->show_in_rest()
-			->rest_base( static::get_object_name() )
-			->default_supports()
-			->taxonomies( [ 'category', 'post_tag' ] )
 			->label(
 				singular: __( 'Product', 'app' ),
 				plural: __( 'Products', 'app' ),
@@ -49,16 +109,6 @@ class Product extends Post implements Registrable {
 	}
 }
 ```
-
-### Registration Arguments
-
-`Mantle\Support\Registration\Post_Type_Arguments` and
-`Mantle\Support\Registration\Taxonomy_Arguments` are fluent builders for the
-arguments passed to `register_post_type()` and `register_taxonomy()`. Each
-argument has a matching method (`public()`, `show_in_rest()`, `has_archive()`,
-`rewrite()`, and so on), and `all()` returns the final array. Any argument
-without a dedicated method can still be set by calling a method of the same
-name, such as `->delete_with_user( true )`.
 
 A few helpers go beyond setting a single argument:
 
@@ -71,48 +121,8 @@ A few helpers go beyond setting a single argument:
   `->default_supports( except: [ 'comments' ] )`.
 - `add_support()` and `remove_support()` add or remove a single feature.
 
-Taxonomy models work the same way with `Taxonomy_Arguments`:
-
-```php
-namespace App\Models;
-
-use Mantle\Contracts\Database\Registrable;
-use Mantle\Database\Model\Registration\Register_Taxonomy;
-use Mantle\Database\Model\Term;
-use Mantle\Support\Registration\Taxonomy_Arguments;
-
-class Product_Category extends Term implements Registrable {
-	use Register_Taxonomy;
-
-	/**
-	 * Object types the taxonomy is registered for.
-	 *
-	 * @var string[]
-	 */
-	protected static $object_types = [ 'product' ];
-
-	/**
-	 * Arguments to register the model with.
-	 *
-	 * @return array<mixed>
-	 */
-	public static function get_registration_args(): array {
-		return Taxonomy_Arguments::make()
-			->hierarchical()
-			->public()
-			->show_in_rest()
-			->show_admin_column()
-			->label(
-				singular: __( 'Product Category', 'app' ),
-				plural: __( 'Product Categories', 'app' ),
-			)
-			->all();
-	}
-}
-```
-
-`get_registration_args()` must still return an array, so returning a plain
-array continues to work if you prefer it.
+`get_registration_args()` must return an array, so returning a plain array
+works too.
 
 The model should automatically be registered with Mantle. Models are discovered
 from the `app/models` directory in your application. Mantle will discover your
@@ -253,8 +263,9 @@ needed. Routes inside models can use any model alias or attribute, too.
 By default, any model that uses the `Register_Post_Type` or `Register_Taxonomy`
 will have their routes defined for them. The default route format is
 `/{object_name}/` and `/{object_name}/{slug}/` for the archive and singular
-route, respectively. The model can define their own route by replacing the
-`get_route()` or `get_archive_route()` methods.
+route, respectively. To change the singular route, add the `#[ModelRoute]`
+attribute with the route. To change the archive route, override the static
+`get_archive_route()` method.
 
 :::tip
 For routes that don't use the registration traits the model can still have
@@ -263,15 +274,17 @@ their routing handled by including `Mantle\Database\Model\Concerns\Custom_Post_P
 :::
 
 ```php
+use Mantle\Database\Attributes\ModelRoute;
 use Mantle\Database\Model\Post;
 use Mantle\Database\Model\Registration\Register_Post_Type;
 
+#[ModelRoute( '/shop/{slug}' )]
 class Product extends Post {
-  use Register_Post_Type;
+	use Register_Post_Type;
 
-  public static function get_route(): ?string {
-    return '/product/{slug}';
-  }
+	public static function get_archive_route(): ?string {
+		return '/shop';
+	}
 }
 ```
 

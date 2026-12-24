@@ -337,22 +337,21 @@ methods can be generated with the `make:controller` command:
 bin/mantle make:controller Product_Controller --entity --entity-model="App\Models\Product"
 ```
 
-The routes are determined by the model's static `get_route()` and
-`get_archive_route()` methods, which default to `/{object_name}/{slug}` and
-`/{object_name}`, respectively. Override them to customize the routes. The
+The routes default to `/{object_name}/{slug}` and `/{object_name}`. To
+customize the singular route, add the `#[ModelRoute]` attribute with the route.
+The archive route comes from the static `get_archive_route()` method, which you
+can override. The
 `Custom_Post_Permalink` trait will update the post's permalink in WordPress to
 match (models using `Register_Post_Type` include it automatically):
 
 ```php
+use Mantle\Database\Attributes\ModelRoute;
 use Mantle\Database\Model\Concerns\Custom_Post_Permalink;
 use Mantle\Database\Model\Post;
 
+#[ModelRoute( '/shop/{slug}' )]
 class Product extends Post {
 	use Custom_Post_Permalink;
-
-	public static function get_route(): ?string {
-		return '/shop/{slug}';
-	}
 
 	public static function get_archive_route(): ?string {
 		return '/shop';
@@ -364,7 +363,6 @@ class Product extends Post {
 Custom permalinks are only applied when pretty permalinks are enabled in
 WordPress.
 :::
-
 
 ## Route Model Binding
 
