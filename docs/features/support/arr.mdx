@@ -100,6 +100,15 @@ Arr::dot( [ 'post' => [ 'title' => 'Hello', 'status' => 'publish' ] ] );
 // [ 'post.title' => 'Hello', 'post.status' => 'publish' ]
 ```
 
+Pass `depth` to limit how many levels are flattened:
+
+```php
+use Mantle\Support\Arr;
+
+Arr::dot( [ 'a' => [ 'b' => [ 'c' => 1 ] ] ], depth: 1 );
+// [ 'a.b' => [ 'c' => 1 ] ]
+```
+
 ### `except`
 
 Get all of the array except for the given keys.
@@ -298,6 +307,14 @@ Arr::random( [ 1, 2, 3, 4, 5 ] ); // 4
 Arr::random( [ 1, 2, 3, 4, 5 ], 2 ); // [ 2, 5 ]
 ```
 
+Pass `preserve_keys` to keep the keys when you ask for several values:
+
+```php
+use Mantle\Support\Arr;
+
+Arr::random( [ 'a' => 1, 'b' => 2, 'c' => 3 ], 2, preserve_keys: true ); // [ 'a' => 1, 'c' => 3 ]
+```
+
 ### `set`
 
 Set an array item to a given value using "dot" notation. The array is modified
@@ -345,6 +362,14 @@ use Mantle\Support\Arr;
 
 Arr::sort_recursive( [ 'b' => [ 3, 1, 2 ], 'a' => 1 ] );
 // [ 'a' => 1, 'b' => [ 1, 2, 3 ] ]
+```
+
+Pass `descending` to sort from high to low:
+
+```php
+use Mantle\Support\Arr;
+
+Arr::sort_recursive( [ 1, 3, 2 ], descending: true ); // [ 3, 2, 1 ]
 ```
 
 ### `where`

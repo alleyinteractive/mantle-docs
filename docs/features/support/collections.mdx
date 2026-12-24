@@ -116,6 +116,12 @@ $chunks = collect( [ 1, 2, 3, 4, 5 ] )->chunk( 2 );
 // [[1, 2], [3, 4], [5]]
 ```
 
+Each chunk keeps the original keys. Pass `false` to number each chunk from zero:
+
+```php
+$chunks = collect( [ 1, 2, 3 ] )->chunk( 2, preserve_keys: false );
+```
+
 ### chunk_while
 
 Chunk the collection into groups as long as the given callback returns true. Each group will contain consecutive items until the callback returns false.
@@ -834,6 +840,12 @@ Remove and return the last item from the collection.
 $item = collect( [ 1, 2, 3 ] )->pop(); // 3
 ```
 
+Pass a number to remove several items. They're returned as a collection, last one first:
+
+```php
+$items = collect( [ 1, 2, 3 ] )->pop( 2 ); // [ 3, 2 ]
+```
+
 ### prepend
 
 Prepend an item to the beginning of the collection.
@@ -881,6 +893,12 @@ Return a random item from the collection.
 
 ```php
 $random = collect( [ 1, 2, 3 ] )->random();
+```
+
+Pass a number to get several items, and `preserve_keys` to keep their keys:
+
+```php
+$random = collect( [ 'a' => 1, 'b' => 2, 'c' => 3 ] )->random( 2, preserve_keys: true ); // [ 'a' => 1, 'c' => 3 ]
 ```
 
 ### reduce
@@ -955,6 +973,12 @@ Remove and return the first item from the collection.
 
 ```php
 $item = collect( [ 1, 2, 3 ] )->shift(); // 1
+```
+
+Pass a number to remove several items, returned as a collection:
+
+```php
+$items = collect( [ 1, 2, 3 ] )->shift( 2 ); // [ 1, 2 ]
 ```
 
 ### shuffle

@@ -91,7 +91,15 @@ the variable is a closure. This is useful for lazy evaluation.
 use function Mantle\Support\Helpers\value;
 
 $value = value( 'Hello, World!' ); // returns 'Hello, World!'
-$value = value( fn () => { return 'Hello, World!'; } ); // returns 'Hello, World!'
+$value = value( fn () => 'Hello, World!' ); // returns 'Hello, World!'
+```
+
+Any other arguments are passed to the closure:
+
+```php
+use function Mantle\Support\Helpers\value;
+
+$value = value( fn ( string $name ) => "Hello, {$name}!", 'Taylor' ); // returns 'Hello, Taylor!'
 ```
 
 ## Core Objects
@@ -360,6 +368,44 @@ $future = now()->addDays( 10 ); // returns date and time 10 days from now
 You can mock the current time using [Time Mocking](../../testing/helpers.md#time-mocking)
 when testing.
 
+### `rescue`
+
+The `rescue` helper runs a callback and returns its result. If the callback
+throws, `rescue` reports the exception and returns a default value instead, so
+the rest of the page still loads. Use it for code that can safely fail, such as
+an optional API request:
+
+```php
+$rates = rescue( fn () => $api->get_rates(), [] );
+```
+
+The default can be a closure, which receives the exception:
+
+```php
+$rates = rescue(
+	fn () => $api->get_rates(),
+	fn ( Throwable $e ) => $this->get_fallback_rates( $e ),
+);
+```
+
+Pass `false` as `report` for an error you expect, or a closure to decide for
+each exception:
+
+```php
+$rates = rescue( fn () => $api->get_rates(), [], report: false );
+
+$rates = rescue(
+	fn () => $api->get_rates(),
+	[],
+	report: fn ( Throwable $e ) => ! $e instanceof Timeout_Exception,
+);
+```
+
+:::note
+`rescue` is a global function that requires the full framework. It isn't part of
+the standalone `mantle-framework/support` package.
+:::
+
 ### `retry`
 
 The `retry` helper attempts to execute a given callback a specified number of
@@ -380,6 +426,8 @@ retry(
 
 The callback is passed the current attempt number. An optional `when` callback
 receives the thrown exception and can return `false` to stop retrying early.
+
+The wait uses [`Sleep`](./sleep.md), so a test can skip it with `Sleep::fake()`.
 
 ### `stringable`
 

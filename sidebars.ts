@@ -112,6 +112,7 @@ const sidebars: SidebarsConfig = {
             'features/support/mixed-data',
             'features/support/pipeline',
             'features/support/singleton',
+            'features/support/sleep',
             'features/support/stringable',
             'features/support/uri',
           ],
