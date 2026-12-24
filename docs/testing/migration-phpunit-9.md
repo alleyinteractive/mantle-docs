@@ -16,8 +16,10 @@ for all tests. If you need to continue using PHPUnit 9.x, you can stay on Mantle
 migrate your tests to use PSR-4 file/class naming conventions with PHPUnit 10+.
 
 :::note
-Mantle 2.x requires PHPUnit 11.5 or later. Once your tests run on PHPUnit 10,
-upgrade to PHPUnit 11.5+ and convert any docblock annotations to attributes.
+Mantle 2.x requires PHPUnit 12.5.23+ or 13.1.7+. Once your tests run on PHPUnit
+10, convert any docblock annotations to attributes before you upgrade, because
+PHPUnit 12 ignores them. [Rector](https://getrector.com/) can do this for you
+with its `PHPUnitSetList::ANNOTATIONS_TO_ATTRIBUTES` set.
 :::
 
 Migration to PHPUnit 10+ is generally straightforward. You may use
