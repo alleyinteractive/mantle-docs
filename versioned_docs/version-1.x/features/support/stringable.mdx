@@ -96,6 +96,30 @@ use function Mantle\Support\Helpers\stringable;
 stringable( 'example' )->char_at( 0 ); // e
 ```
 
+### `chop_end`
+
+Remove a value from the end of a string, only if the string ends with it. You
+can pass several values, and the first one that matches is removed.
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'photo.jpg' )->chop_end( '.jpg' ); // photo
+stringable( '/news/amp/' )->chop_end( [ '/amp/', '/amp' ] ); // /news
+```
+
+### `chop_start`
+
+Remove a value from the start of a string, only if the string starts with it.
+Unlike `ltrim`, it removes the whole value, not each of its characters.
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'www.example.com' )->chop_start( 'www.' ); // example.com
+stringable( 'http://example.com' )->chop_start( [ 'https://', 'http://' ] ); // example.com
+```
+
 ### `class_basename`
 
 Get the class name from a fully qualified class name.
@@ -272,6 +296,14 @@ stringable( 'example' )->is( 'ex*ample' ); // true
 stringable( 'example' )->is( 'ex*ample*' ); // true
 ```
 
+Pass `ignore_case` to ignore upper and lower case:
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'example' )->is( 'EX*', ignore_case: true ); // true
+```
+
 ### `is_ascii`
 
 Check if a string is ASCII.
@@ -302,6 +334,15 @@ use function Mantle\Support\Helpers\stringable;
 
 stringable( 'example' )->is_uuid(); // false
 stringable( '550e8400-e29b-41d4-a716-446655440000' )->is_uuid(); // true
+```
+
+Pass a version to accept only that one:
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( '550e8400-e29b-41d4-a716-446655440000' )->is_uuid( 4 ); // true
+stringable( '550e8400-e29b-41d4-a716-446655440000' )->is_uuid( 7 ); // false
 ```
 
 ### `is_empty`
@@ -354,9 +395,23 @@ Limit the string to a given number of characters.
 ```php
 use function Mantle\Support\Helpers\stringable;
 
-stringable( 'example' )->limit( 3 ); // ex...
-stringable( 'example' )->limit( 3, '... continue reading?' ); // ex... continue reading?
+stringable( 'example' )->limit( 3 ); // exa...
+stringable( 'example' )->limit( 3, '... continue reading?' ); // exa... continue reading?
 ```
+
+Pass `preserve_words` to stop at a whole word:
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'The quick brown fox' )->limit( 12 ); // The quick br...
+stringable( 'The quick brown fox' )->limit( 12, preserve_words: true ); // The quick...
+```
+
+:::note
+With `preserve_words`, HTML tags are removed and line breaks become spaces. A
+first word longer than the limit is still cut.
+:::
 
 ### `lower`
 
@@ -376,6 +431,16 @@ Convert GitHub flavored Markdown into HTML.
 use function Mantle\Support\Helpers\stringable;
 
 stringable( "# Example\nText here" )->markdown(); // <h1>Example</h1><p>Text here</p>
+```
+
+Pass [CommonMark extensions](https://commonmark.thephpleague.com/extensions/overview/) to support more syntax. `inline_markdown` accepts them too:
+
+```php
+use League\CommonMark\Extension\SmartPunct\SmartPunctExtension;
+
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'Wait...' )->markdown( extensions: [ new SmartPunctExtension() ] ); // <p>Wait…</p>
 ```
 
 ### `inline_markdown`
@@ -490,6 +555,15 @@ stringable( 'example' )->plural( 2 ); // examples
 stringable( 'example' )->plural( 1 ); // example
 ```
 
+Pass `prepend_count` to include the number, formatted for the site's language:
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'post' )->plural( 3, prepend_count: true ); // 3 posts
+stringable( 'post' )->plural( 1, prepend_count: true ); // 1 post
+```
+
 ### `plural_studly`
 
 Pluralize the last word of an English, studly caps case string.
@@ -562,6 +636,16 @@ use function Mantle\Support\Helpers\stringable;
 stringable( 'example' )->replace_array( 'example', [ 'replace1', 'replace2' ] ); // replace1replace2
 ```
 
+### `replace_end`
+
+Replace a value at the end of a string, only if the string ends with it.
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'photo.jpg' )->replace_end( '.jpg', '.webp' ); // photo.webp
+```
+
 ### `replace_first`
 
 Replace the first occurrence of a given value in the string.
@@ -592,9 +676,19 @@ use function Mantle\Support\Helpers\stringable;
 stringable( 'example' )->replace_matches( /([a-z]+)/, 'replace' ); // replace
 ```
 
+### `replace_start`
+
+Replace a value at the start of a string, only if the string starts with it.
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'http://example.com' )->replace_start( 'http://', 'https://' ); // https://example.com
+```
+
 ### `squish`
 
-Remove all whitespace from the beginning and end of a string, and reduce multiple spaces to a single space.
+Remove all whitespace from the beginning and end of a string, including invisible characters such as a zero-width space, and reduce multiple spaces to a single space.
 
 ```php
 use function Mantle\Support\Helpers\stringable;
@@ -743,9 +837,19 @@ use function Mantle\Support\Helpers\stringable;
 stringable( 'example words here', [ 'example' => 'some', 'here' => 'there' ] ); // some words there
 ```
 
+### `transliterate`
+
+Convert a string to its closest ASCII characters.
+
+```php
+use function Mantle\Support\Helpers\stringable;
+
+stringable( 'Crème brûlée' )->transliterate(); // Creme brulee
+```
+
 ### `trim`
 
-Trim whitespace from the beginning and end of a string.
+Trim whitespace from the beginning and end of a string, including non-breaking spaces and invisible characters. Pass a list of characters to trim only those.
 
 ```php
 use function Mantle\Support\Helpers\stringable;
